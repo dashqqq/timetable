@@ -14,7 +14,7 @@ export const state = {
   status: 'saved',      // saved | unsaved | saving | invalid | error
   lastError: '',
   dirty: false,
-  appName: 'Little Stars Timetable',
+  appName: "Selena's Timetable",
   setupDone: true,
 };
 
