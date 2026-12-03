@@ -7,6 +7,8 @@ import { DEFAULT_APPEARANCE, DEFAULT_SETTINGS } from './shared/defaults.js';
 export const THEMES = [
   { id: 'rainbow', name: 'Pastel Rainbow', emoji: '🌈', font: 'Fredoka', mascot: 'buddy', pattern: 'dots', decor: ['🌈', '⭐', '☁️', '💖', '✨'],
     colors: { bg: '#fff6fb', bg2: '#eef6ff', surface: '#ffffff', ink: '#4b3f6b', muted: '#8f86a8', primary: '#ff8fb7', accent: '#7cc8ff', accent2: '#ffd36e' } },
+  { id: 'moon', name: 'Moonlight Dreams', emoji: '🌙', font: 'Quicksand', mascot: '🌙', pattern: 'moons', decor: ['🌙', '⭐', '✨', '☁️', '🌟'], dark: true,
+    colors: { bg: '#262050', bg2: '#5a3d8c', surface: '#342d68', ink: '#fff6dd', muted: '#cdc3f2', primary: '#c78df0', accent: '#ffd98a', accent2: '#8fd8ff' } },
   { id: 'clouds', name: 'Dreamy Clouds', emoji: '☁️', font: 'Quicksand', mascot: '🐑', pattern: 'clouds', decor: ['☁️', '🌤️', '🎈', '✨', '🪁'],
     colors: { bg: '#eef5ff', bg2: '#fbf1ff', surface: '#ffffff', ink: '#3d4a6b', muted: '#7d88a8', primary: '#8bb4ff', accent: '#c4a3ff', accent2: '#ffd6a5' } },
   { id: 'garden', name: 'Flower Garden', emoji: '🌸', font: 'Fredoka', mascot: '🐝', pattern: 'flowers', decor: ['🌸', '🌼', '🦋', '🌷', '🐞'],
@@ -28,7 +30,7 @@ export const THEMES = [
 ];
 
 export const FONTS = ['Fredoka', 'Baloo 2', 'Nunito', 'Quicksand', 'Sniglet', 'Comic Neue', 'Patrick Hand', 'Chewy'];
-export const PATTERNS = ['none', 'dots', 'stars', 'clouds', 'hearts', 'flowers', 'leaves', 'waves', 'grid'];
+export const PATTERNS = ['none', 'dots', 'stars', 'clouds', 'hearts', 'flowers', 'leaves', 'waves', 'moons', 'grid'];
 export const COLOR_KEYS = [
   ['bg', 'Background'], ['bg2', 'Background glow'], ['surface', 'Cards & panels'], ['ink', 'Text'],
   ['muted', 'Soft text'], ['primary', 'Main colour'], ['accent', 'Accent'], ['accent2', 'Highlight'],
@@ -52,6 +54,7 @@ function patternSvg(kind, color) {
     flowers: `<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'><g fill='${c}' opacity='.2'><circle cx='16' cy='10' r='4'/><circle cx='22' cy='16' r='4'/><circle cx='16' cy='22' r='4'/><circle cx='10' cy='16' r='4'/></g><circle cx='16' cy='16' r='3' fill='${c}' opacity='.35'/><circle cx='46' cy='46' r='2.4' fill='${c}' opacity='.25'/></svg>`,
     leaves: `<svg xmlns='http://www.w3.org/2000/svg' width='70' height='70'><path d='M12 30c0-12 10-20 22-20 0 12-10 20-22 20z' fill='${c}' opacity='.18'/><path d='M44 60c0-8 7-14 15-14 0 8-7 14-15 14z' fill='${c}' opacity='.14'/></svg>`,
     waves: `<svg xmlns='http://www.w3.org/2000/svg' width='80' height='40'><path d='M0 20q10-10 20 0t20 0 20 0 20 0' stroke='${c}' stroke-width='3' fill='none' opacity='.18'/></svg>`,
+    moons: `<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90'><path d='M22 10a12 12 0 1 0 12 16 10 10 0 0 1-12-16z' fill='${c}' opacity='.24'/><path d='M66 58l1.8 3.8 4.2.5-3.1 2.9.8 4.1-3.7-2-3.7 2 .8-4.1-3.1-2.9 4.2-.5z' fill='${c}' opacity='.22'/><circle cx='70' cy='18' r='1.8' fill='${c}' opacity='.3'/><circle cx='14' cy='64' r='1.6' fill='${c}' opacity='.28'/><circle cx='46' cy='40' r='1.2' fill='${c}' opacity='.25'/></svg>`,
     grid: `<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36'><path d='M36 0H0v36' stroke='${c}' stroke-width='1.5' fill='none' opacity='.16'/></svg>`,
   }[kind];
   return svg ? `url("data:image/svg+xml,${svg}")` : 'none';
