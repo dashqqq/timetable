@@ -340,8 +340,10 @@ export function mountDisplay(el, opts) {
   function pullMove(y, e) {
     if (!pull) return;
     const raw = y - pull.y0;
-    if (!pull.active) { if (raw < 0) { pull = null; return; } if (raw < 12) return; pull.active = true; el.querySelector('.display')?.classList.add('pulling'); }
-    if (e?.cancelable) e.preventDefault();
+    if (!pull.active && raw < 0) { pull = null; return; }
+    // On iPad the page must be told "this is mine" from the very first downward move, or iOS keeps the gesture for itself.
+    if (raw > 0 && e?.cancelable) e.preventDefault();
+    if (!pull.active) { if (raw < 12) return; pull.active = true; el.querySelector('.display')?.classList.add('pulling'); }
     pull.dy = Math.max(0, Math.min(150, raw * 0.5));
     const p = ptrEl(); if (!p) return;
     const ready = pull.dy >= PULL_AT;
@@ -407,6 +409,7 @@ export function mountDisplay(el, opts) {
   document.addEventListener('pointermove', onMove);
   document.addEventListener('keydown', onKey);
   if (!opts.embedded) {
+    document.documentElement.classList.add('on-display');
     GUARDED.forEach((t) => el.addEventListener(t, guard, true));
     el.addEventListener('pointerdown', holdStart);
     window.addEventListener('pointermove', holdMove);
@@ -437,6 +440,7 @@ export function mountDisplay(el, opts) {
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('keydown', onKey);
       holdEnd();
+      document.documentElement.classList.remove('on-display');
       window.removeEventListener('pointermove', holdMove);
       window.removeEventListener('pointerup', holdEnd);
       window.removeEventListener('pointercancel', holdEnd);
