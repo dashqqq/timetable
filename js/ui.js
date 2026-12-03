@@ -265,6 +265,7 @@ export function mascotHTML(kind = 'buddy', cls = '') {
         <ellipse class="m-eye" cx="45" cy="64" rx="6" ry="8"/><ellipse class="m-eye" cx="75" cy="64" rx="6" ry="8"/>
         <g class="m-pupils"><circle cx="47" cy="61" r="2.2" fill="#fff"/><circle cx="77" cy="61" r="2.2" fill="#fff"/></g>
       </g>
+      <g class="m-happy"><path d="M38 67 Q45 57 52 67"/><path d="M68 67 Q75 57 82 67"/></g>
       <ellipse class="m-cheek" cx="34" cy="78" rx="7" ry="4"/><ellipse class="m-cheek" cx="86" cy="78" rx="7" ry="4"/>
       <path class="m-mouth" d="M52 79 Q60 87 68 79"/>
       <g class="m-arm m-arm-l"><ellipse cx="22" cy="84" rx="8" ry="12"/></g>
