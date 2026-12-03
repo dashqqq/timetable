@@ -834,3 +834,9 @@ button.nav-item { border: 0; width: 100%; font: inherit; color: inherit; cursor:
 .display.pulling, .display.pulling * { -webkit-user-select: none; user-select: none; cursor: grabbing; }
 .display-host, .display-host .display { overscroll-behavior-y: contain; }
 body:has(.display-host) { overscroll-behavior-y: contain; }
+
+/* iPad home-screen app: keep the pull-down gesture ours (no rubber-band, no scroll takeover) */
+html.on-display, html.on-display body { overscroll-behavior-y: none; }
+.display .dsp-head, .display .dsp-progress { touch-action: none; }
+.display .dsp-time *, .display .dsp-progress * { pointer-events: none; }
+@media (min-width: 700px) { .display:not(.embedded) .dsp-body { touch-action: none; } }
