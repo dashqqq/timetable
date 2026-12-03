@@ -41,6 +41,9 @@ export function mountDisplay(el, opts) {
   let lastKey = null, lastMinute = -1, lastCurrent;
   let bubbleUntil = 0;
   let lastSig = '';
+  const LOCK_KEY = 'tt-display-locked';
+  let locked = false;
+  try { locked = !opts.embedded && localStorage.getItem(LOCK_KEY) === '1'; } catch { /* ignore */ }
   const sigOf = (tt) => `${tt.className}|${tt.logo.length}|${tt.logo.slice(0, 40)}|${tt.appearance.mascot}`;
   const celebrateKey = () => `tt-celebrated-${now().toDateString()}`;
 
@@ -50,7 +53,7 @@ export function mountDisplay(el, opts) {
     const logo = tt.logo.startsWith('data:') ? `<img src="${tt.logo}" alt="">` : esc(tt.logo);
     lastSig = sigOf(tt);
     el.innerHTML = `
-      <div class="display mode-${mode} ${opts.embedded ? 'embedded' : ''}">
+      <div class="display mode-${mode} ${opts.embedded ? 'embedded' : ''} ${locked ? 'locked' : ''}">
         <header class="dsp-head">
           <div class="dsp-title">
             <div class="dsp-logo">${logo}</div>
@@ -71,16 +74,19 @@ export function mountDisplay(el, opts) {
           </div>
           <button type="button" class="btn btn-ghost btn-sm" data-fs>⛶ <span>${document.fullscreenElement ? 'Exit full screen' : 'Full screen'}</span></button>
           ${opts.extraControls || ''}
-        </div></footer>
+        </div>
+        <div class="dsp-lockpill" data-lockpill role="status"><span class="lp-ic">🔒</span> Screen locked <small>· hold the mascot to unlock</small></div></footer>
         <div class="dsp-celebrate" data-celebrate hidden>
           <div class="celebrate-card">${mascotHTML(tt.appearance.mascot, 'big')}<h2>Great job, little superstars!</h2><p>School is done for today. See you next time! 🌈</p></div>
         </div>
+        <div class="ptr" data-ptr aria-hidden="true"><span class="ptr-ic">↓</span><span class="ptr-t">Pull down to refresh</span></div>
       </div>`;
     lastKey = null; lastMinute = -1;
     el.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => setMode(b.dataset.mode));
     el.querySelector('[data-fs]').onclick = () => (opts.onAction ? opts.onAction('fullscreen') : toggleFullscreen());
     el.querySelectorAll('[data-action]').forEach((b) => b.onclick = () => opts.onAction?.(b.dataset.action, b));
     el.querySelector('[data-celebrate]').onclick = (e) => { e.currentTarget.hidden = true; };
+    syncHistory();
     tick(true);
   }
 
@@ -88,6 +94,7 @@ export function mountDisplay(el, opts) {
   function refresh() {
     const tt = opts.getTT();
     if (!tt || !el.querySelector('.display') || sigOf(tt) !== lastSig) return render();
+    syncHistory();
     flip(el, '.tt-block[data-block], .today-card[data-block]', 'data-block', () => { lastKey = null; tick(true); });
   }
 
@@ -271,6 +278,110 @@ export function mountDisplay(el, opts) {
     el.querySelectorAll('[data-cd]').forEach((s) => { s.textContent = countdown(Number(s.dataset.cd) * 60 - secsNow); });
   }
 
+
+  // ---- Undo / redo buttons: dimmed when there is nothing to undo or redo ------
+  function syncHistory() {
+    const u = el.querySelector('[data-action="undo"]'), r = el.querySelector('[data-action="redo"]');
+    if (u) u.disabled = locked || !opts.canUndo?.();
+    if (r) r.disabled = locked || !opts.canRedo?.();
+  }
+
+  // ---- Lock: hold the mascot to freeze the screen (and again to unlock) -------
+  const HOLD_MS = 800;
+  let hold = null;
+  function toggleLock() {
+    locked = !locked;
+    try { localStorage.setItem(LOCK_KEY, locked ? '1' : '0'); } catch { /* ignore */ }
+    const disp = el.querySelector('.display');
+    disp?.classList.toggle('locked', locked);
+    disp?.classList.remove('idle');
+    syncHistory();
+    const m = el.querySelector('.dsp-now .mascot');
+    if (m) {
+      bounce(m);
+      const r = m.getBoundingClientRect();
+      sparkle(r.left + r.width / 2, r.top + r.height / 2, locked ? 8 : 12);
+    }
+    sound.play(locked ? 'drop' : 'chime');
+    try { navigator.vibrate?.(locked ? [18, 30, 18] : 25); } catch { /* not supported */ }
+  }
+  function holdStart(e) {
+    if (opts.embedded || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const m = e.target.closest?.('.dsp-now .mascot');
+    if (!m) return;
+    holdEnd();
+    m.classList.add('holding');
+    hold = { m, x: e.clientX, y: e.clientY, t: setTimeout(() => { const h = hold; hold = null; h?.m.classList.remove('holding'); toggleLock(); }, HOLD_MS) };
+  }
+  function holdEnd() { if (!hold) return; clearTimeout(hold.t); hold.m.classList.remove('holding'); hold = null; }
+  const holdMove = (e) => { if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 16) holdEnd(); };
+  // While locked, every touch or click is swallowed — except on the mascot, which unlocks.
+  const guard = (e) => {
+    if (!locked || e.target.closest?.('.dsp-now .mascot')) return;
+    e.stopPropagation();
+    if (e.cancelable) e.preventDefault();
+  };
+  const GUARDED = ['pointerdown', 'mousedown', 'click', 'dblclick', 'contextmenu', 'dragstart'];
+
+  // ---- Pull down to refresh (like YouTube): drag down from the top or an empty spot ----
+  const PULL_AT = 72;
+  let pull = null, refreshing = false, lastTouchEnd = 0;
+  const ptrEl = () => el.querySelector('[data-ptr]');
+  function scrolledAway(t) {
+    for (let n = t; n && n !== el; n = n.parentElement) if (n.scrollTop > 0) return true;
+    return false;
+  }
+  function pullStart(y, target) {
+    if (opts.embedded || locked || refreshing) return;
+    if (target.closest?.('button, a, input, select, textarea, .tt-block, .today-card, .dsp-controls, .dsp-now .mascot, .dsp-celebrate:not([hidden]), .hold-menu')) return;
+    if (scrolledAway(target)) return;
+    pull = { y0: y, dy: 0, active: false };
+  }
+  function pullMove(y, e) {
+    if (!pull) return;
+    const raw = y - pull.y0;
+    if (!pull.active) { if (raw < 0) { pull = null; return; } if (raw < 12) return; pull.active = true; el.querySelector('.display')?.classList.add('pulling'); }
+    if (e?.cancelable) e.preventDefault();
+    pull.dy = Math.max(0, Math.min(150, raw * 0.5));
+    const p = ptrEl(); if (!p) return;
+    const ready = pull.dy >= PULL_AT;
+    p.classList.add('on', 'dragging');
+    p.classList.toggle('ready', ready);
+    p.style.transform = `translate(-50%, ${pull.dy - 54}px)`;
+    p.querySelector('.ptr-ic').style.transform = `rotate(${Math.min(180, pull.dy * 2.6)}deg)`;
+    p.querySelector('.ptr-t').textContent = ready ? 'Let go to refresh ✨' : 'Pull down to refresh';
+    const b = el.querySelector('.dsp-body'); if (b) b.style.transform = `translateY(${pull.dy * 0.35}px)`;
+  }
+  function pullEnd() {
+    if (!pull) return;
+    const { active, dy } = pull;
+    pull = null;
+    const disp = el.querySelector('.display'), p = ptrEl(), b = el.querySelector('.dsp-body');
+    disp?.classList.remove('pulling');
+    if (b) { b.style.transform = ''; }
+    if (!p) return;
+    p.classList.remove('dragging');
+    if (active && dy >= PULL_AT) {
+      refreshing = true;
+      p.classList.add('on', 'spin');
+      p.classList.remove('ready');
+      p.style.transform = 'translate(-50%, 14px)';
+      p.querySelector('.ptr-ic').style.transform = '';
+      p.querySelector('.ptr-ic').textContent = '⟳';
+      p.querySelector('.ptr-t').textContent = 'Refreshing…';
+      sound.play('pop');
+      setTimeout(async () => { try { await opts.onRefresh?.(); } catch { /* reload anyway */ } location.reload(); }, 750);
+    } else {
+      p.classList.remove('on', 'ready');
+      p.style.transform = '';
+    }
+  }
+  const onTouchStart = (e) => { if (e.touches.length === 1) pullStart(e.touches[0].clientY, e.target); else pull = null; };
+  const onTouchMove = (e) => { if (pull && e.touches.length === 1) pullMove(e.touches[0].clientY, e); };
+  const onTouchEnd = () => { lastTouchEnd = Date.now(); pullEnd(); };
+  const onMouseDown = (e) => { if (e.button === 0 && Date.now() - lastTouchEnd > 700) pullStart(e.clientY, e.target); };
+  const onMouseMove = (e) => { if (pull) pullMove(e.clientY, null); };
+
   function toggleFullscreen() {
     if (document.fullscreenElement) document.exitFullscreen?.();
     else document.documentElement.requestFullscreen?.().catch(() => {});
@@ -285,7 +396,7 @@ export function mountDisplay(el, opts) {
   };
   const onKey = (e) => {
     if (e.target.closest?.('input,textarea,select') || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (opts.embedded) return;
+    if (opts.embedded || locked) return;
     if (e.key === 'w') setMode('week');
     else if (e.key === 't') setMode('today');
     else if (e.key === 'f') toggleFullscreen();
@@ -295,6 +406,21 @@ export function mountDisplay(el, opts) {
   document.addEventListener('fullscreenchange', onFs);
   document.addEventListener('pointermove', onMove);
   document.addEventListener('keydown', onKey);
+  if (!opts.embedded) {
+    GUARDED.forEach((t) => el.addEventListener(t, guard, true));
+    el.addEventListener('pointerdown', holdStart);
+    window.addEventListener('pointermove', holdMove);
+    window.addEventListener('pointerup', holdEnd);
+    window.addEventListener('pointercancel', holdEnd);
+    el.addEventListener('contextmenu', (e) => { if (e.target.closest?.('.dsp-now .mascot')) e.preventDefault(); });
+    el.addEventListener('touchstart', onTouchStart, { passive: true });
+    el.addEventListener('touchmove', onTouchMove, { passive: false });
+    el.addEventListener('touchend', onTouchEnd);
+    el.addEventListener('touchcancel', onTouchEnd);
+    el.addEventListener('mousedown', onMouseDown);
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', pullEnd);
+  }
   render();
   onMove();
   timer = setInterval(() => tick(false), 1000);
@@ -310,6 +436,12 @@ export function mountDisplay(el, opts) {
       document.removeEventListener('fullscreenchange', onFs);
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('keydown', onKey);
+      holdEnd();
+      window.removeEventListener('pointermove', holdMove);
+      window.removeEventListener('pointerup', holdEnd);
+      window.removeEventListener('pointercancel', holdEnd);
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', pullEnd);
     },
   };
 }
