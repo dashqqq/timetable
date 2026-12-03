@@ -61,7 +61,7 @@ export default {
             <section class="card section-card">
               <h2>🧸 Background, mascot & decorations</h2>
               <div class="field"><span>Background pattern</span>
-                <div class="pattern-row">${PATTERNS.map((p) => `<button type="button" class="pattern-btn ${p === a.pattern ? 'on' : ''}" data-pattern="${p}" aria-pressed="${p === a.pattern}">${{ none: '⬜', dots: '⚪', stars: '⭐', clouds: '☁️', hearts: '💗', flowers: '🌼', leaves: '🍃', waves: '🌊', grid: '▦' }[p]} ${p}</button>`).join('')}</div>
+                <div class="pattern-row">${PATTERNS.map((p) => `<button type="button" class="pattern-btn ${p === a.pattern ? 'on' : ''}" data-pattern="${p}" aria-pressed="${p === a.pattern}">${{ none: '⬜', dots: '⚪', stars: '⭐', clouds: '☁️', hearts: '💗', flowers: '🌼', leaves: '🍃', waves: '🌊', moons: '🌙', grid: '▦' }[p]} ${p}</button>`).join('')}</div>
               </div>
               <div class="field"><span>Mascot</span>
                 <div class="mascot-row">${MASCOTS.map((m) => `<button type="button" class="mascot-btn ${m.id === a.mascot ? 'on' : ''}" data-mascot="${esc(m.id)}" title="${m.label}" aria-label="${m.label}" aria-pressed="${m.id === a.mascot}">${m.id === 'buddy' ? mascotHTML('buddy', 'tiny') : m.id}</button>`).join('')}</div>
