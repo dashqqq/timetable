@@ -131,6 +131,15 @@ export function mountDisplay(el, opts) {
     }
   }
 
+  // Countdown to the first lesson of the next school day, counted from "now" (so it starts the moment school ends).
+  function untilNext(tt, d, nd) {
+    const first = dayItems(tt, nd.day.id)[0];
+    const start = new Date(nd.date.getFullYear(), nd.date.getMonth(), nd.date.getDate());
+    const today = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const days = Math.round((start - today) / 86400000);
+    return `<b data-cd="${days * 1440 + (first ? first.r.startMin : 0)}"></b>`;
+  }
+
   function renderNow(tt, info, d) {
     const box = el.querySelector('[data-now]');
     const mascot = mascotHTML(tt.appearance.mascot, 'small');
@@ -140,14 +149,14 @@ export function mountDisplay(el, opts) {
     if (info.state === 'off') {
       const nd = nextSchoolDay(tt, d);
       main = `<b>It's a rest day! 🌈</b>`;
-      sub = nd ? `See you on ${esc(nd.day.name)}!` : 'Enjoy your break!';
+      sub = nd ? `See you on ${esc(nd.day.name)} · starts in ${untilNext(tt, d, nd)}` : 'Enjoy your break!';
     } else if (info.state === 'before') {
       main = `<b>Good morning! ☀️</b> First up: ${line(info.blocks[0])}`;
       sub = `School starts in <b data-cd="${info.blocks[0].r.startMin}"></b>`;
     } else if (info.state === 'after') {
       const nd = nextSchoolDay(tt, d);
       main = '<b>Great job, little superstars! 🎉</b>';
-      sub = nd ? `Next adventure: ${esc(nd.day.name)}` : 'School is done for today!';
+      sub = nd ? `Next adventure: ${esc(nd.day.name)} · starts in ${untilNext(tt, d, nd)}` : 'School is done for today!';
     } else if (info.current) {
       main = `<span class="now-tag">Now</span> ${line(info.current)}`;
       sub = `Ends in <b data-cd="${info.current.r.endMin}"></b>`

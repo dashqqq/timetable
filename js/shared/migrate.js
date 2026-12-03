@@ -24,8 +24,17 @@ export function migrate(input) {
       tt.blocks = lessons;
     }
   }
+  // v4: an empty column at the very end of the day (no lessons, not a break) just looks like a stray tile — drop it once.
+  if ((tt.version || 0) < 4 && Array.isArray(tt.periods) && Array.isArray(tt.blocks)) {
+    while (tt.periods.length > 1) {
+      const last = tt.periods.length - 1;
+      const p = tt.periods[last];
+      if (p.breakId || tt.blocks.some((b) => b && last >= b.start && last < b.start + (b.span || 1))) break;
+      tt.periods.pop();
+    }
+  }
   delete tt.messages; // motivational messages were removed
   if (Array.isArray(tt.blocks) && Array.isArray(tt.periods)) mergeAdjacent(tt);
-  tt.version = 3;
+  tt.version = 4;
   return tt;
 }

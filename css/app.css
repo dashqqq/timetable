@@ -772,3 +772,5 @@ button.nav-item { border: 0; width: 100%; font: inherit; color: inherit; cursor:
 .make-link form { margin-top: .6rem; }
 .made-link { margin-top: .6rem; }
 .made-link textarea, [data-connect] textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .78rem; word-break: break-all; }
+
+.bubble-sub b[data-cd]{white-space:nowrap}

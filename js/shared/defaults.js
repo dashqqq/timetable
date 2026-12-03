@@ -79,7 +79,7 @@ export function defaultTimetable() {
   const periods = [
     ['08:30', '09:00'], ['09:00', '09:30'], ['09:35', '10:20'], ['10:25', '11:10'],
     ['11:15', '12:00'], ['12:05', '12:50'], ['12:55', '13:40'], ['13:45', '14:30'],
-    ['14:35', '15:20'], ['15:20', '15:35'], ['15:35', '16:20'], ['16:20', '16:35'],
+    ['14:35', '15:20'], ['15:20', '15:35'], ['15:35', '16:20'],
   ].map(([start, end], i) => ({ id: `p${i + 1}`, label: String(i + 1), start, end }));
   // Break columns: one fixed block covering every day (from the empty columns on the reference sheet).
   periods[0].breakId = 'breakfast';
@@ -113,7 +113,7 @@ export function defaultTimetable() {
   L('fr', 7, 'art', 'maria'); L('fr', 8, 'eng', 'selena'); L('fr', 9, 'sc', 'selena');
 
   return {
-    version: 2,
+    version: 4,
     className: '3 C',
     schoolName: '',
     logo: '🏫',

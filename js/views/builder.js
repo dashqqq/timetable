@@ -19,7 +19,7 @@ export default {
       <div class="builder">
         <div class="page-head">
           <div><h1>🧩 Timetable Builder</h1>
-          <p class="sub">Drag cards to move or swap · drag the right edge to resize · tap a card to edit · hold a card to switch its subject or teacher · drag one half of a split class to swap just that subject · tap an empty spot to add</p></div>
+          <p class="sub">Drag cards to move or swap · drag the right edge to resize · tap a card to edit · hold a card to switch its subject · drag one half of a split class to swap just that subject · tap an empty spot to add</p></div>
           <div class="head-actions">
             <a class="btn btn-ghost btn-sm" href="#/settings">⏰ Bell times & days</a>
             <button type="button" class="btn btn-primary btn-sm" data-open-display>📺 Open classroom screen</button>
@@ -244,7 +244,7 @@ export default {
       const pop = document.createElement('div');
       pop.className = 'hold-menu';
       pop.setAttribute('role', 'dialog');
-      pop.setAttribute('aria-label', 'Switch subject or teacher');
+      pop.setAttribute('aria-label', 'Switch subject');
       document.body.appendChild(pop);
       const mark = () => { gridWrap.querySelectorAll('.hold-target').forEach((x) => x.classList.remove('hold-target')); gridWrap.querySelector(`[data-block="${id}"]`)?.classList.add('hold-target'); };
       mark();
@@ -271,9 +271,7 @@ export default {
           <div class="hm-head"><span class="hm-emoji">${esc(dsc.icon)}</span><b>${esc(b.groups ? 'Two groups' : dsc.name)}</b><button type="button" class="icon-btn" data-x aria-label="Close">✕</button></div>
           ${b.groups ? `<div class="hm-tabs">${b.groups.map((g, i) => `<button type="button" class="hm-tab ${i === gi ? 'on' : ''}" data-gi="${i}">${esc(g.label)}</button>`).join('')}</div>` : ''}
           <div class="hm-label">✨ Switch subject</div>
-          <div class="hm-chips">${t.subjects.map((s, i) => `<button type="button" class="chip ${s.id === c.subjectId ? 'on' : ''}" style="--c:${s.color};--i:${i}" data-subj="${s.id}">${esc(s.icon)} ${esc(s.abbr)}</button>`).join('')}</div>
-          <div class="hm-label">🧑‍🏫 Switch teacher</div>
-          <div class="hm-chips">${[{ id: '', name: 'No teacher' }, ...t.teachers].map((x, i) => `<button type="button" class="chip plain ${(x.id || null) === (c.teacherId || null) ? 'on' : ''}" style="--i:${i}" data-teach="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div>`;
+          <div class="hm-chips">${t.subjects.map((s, i) => `<button type="button" class="chip ${s.id === c.subjectId ? 'on' : ''}" style="--c:${s.color};--i:${i}" data-subj="${s.id}">${esc(s.icon)} ${esc(s.abbr)}</button>`).join('')}</div>`;
       };
       const close = () => {
         pop.remove();
