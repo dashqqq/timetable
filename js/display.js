@@ -44,7 +44,7 @@ export function mountDisplay(el, opts) {
 
   function render() {
     const tt = opts.getTT();
-    if (!tt) { el.innerHTML = '<div class="empty-state">Loading the timetable… 🌱</div>'; return; }
+    if (!tt) { el.innerHTML = '<div class="empty-state">Loading the timetable… 🐥</div>'; return; }
     const logo = tt.logo.startsWith('data:') ? `<img src="${tt.logo}" alt="">` : esc(tt.logo);
     el.innerHTML = `
       <div class="display mode-${mode} ${opts.embedded ? 'embedded' : ''}">
@@ -194,7 +194,7 @@ export function mountDisplay(el, opts) {
       <div class="pg-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="School day progress">
         <div class="pg-fill" style="width:${pct}%"></div>
         ${markers}
-        <span class="pg-walker" style="left:${pct}%">${tt.appearance.mascot === 'buddy' ? '🌱' : esc(tt.appearance.mascot)}</span>
+        <span class="pg-walker" style="left:${pct}%">${tt.appearance.mascot === 'buddy' ? '🐥' : esc(tt.appearance.mascot)}</span>
         <span class="pg-flag">🏁</span>
       </div>
       <div class="pg-label">${label}</div>`;
