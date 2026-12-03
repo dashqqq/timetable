@@ -91,9 +91,19 @@ async function route() {
       getTT: () => store.state.draft,
       mode,
       draggable: true,
-      extraControls: `<span class="src-badge live-badge">🟢 Live</span>
+      extraControls: `<div class="hist" role="group" aria-label="Undo and redo">
+          <button type="button" class="hist-btn" data-action="undo" aria-label="Undo"><span class="hi">↶</span> Undo</button>
+          <button type="button" class="hist-btn" data-action="redo" aria-label="Redo">Redo <span class="hi">↷</span></button>
+        </div>
         <button type="button" class="btn btn-ghost btn-sm" data-action="back">✏️ Edit timetable</button>`,
-      onAction: (name) => { if (name === 'back') go('#/builder'); },
+      canUndo: store.canUndo,
+      canRedo: store.canRedo,
+      onRefresh: async () => { if (store.state.dirty) await store.save().catch(() => {}); },
+      onAction: (name) => {
+        if (name === 'back') go('#/builder');
+        else if (name === 'undo') { if (store.undo()) sound.play('soft'); }
+        else if (name === 'redo') { if (store.redo()) sound.play('soft'); }
+      },
     });
     const unsub = store.on((evt) => {
       if (evt.type === 'status' || evt.type === 'saved') return;
