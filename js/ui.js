@@ -273,6 +273,24 @@ export function mascotHTML(kind = 'buddy', cls = '') {
   </svg></div>`;
 }
 
+/** Which group of a split class is under this element (index), or -1. */
+export function groupIndexOf(el) {
+  const g = el?.closest?.('.b-group');
+  return g ? [...g.parentElement.children].indexOf(g) : -1;
+}
+
+/** A floating copy of just one group, for dragging it on its own. */
+export function groupGhost(groupEl, blockEl) {
+  const r = groupEl.getBoundingClientRect();
+  const ghost = document.createElement('div');
+  ghost.className = `${[...blockEl.classList].filter((c) => c !== 'drag-source').join(' ')} group-ghost drag-ghost`;
+  if (blockEl.closest('.display-grid')) ghost.classList.add('display-grid');
+  ghost.style.setProperty('--c', getComputedStyle(groupEl).getPropertyValue('--c'));
+  ghost.innerHTML = `<div class="b-groups">${groupEl.outerHTML}</div>`;
+  Object.assign(ghost.style, { width: `${r.width}px`, height: `${r.height}px`, gridRow: '', gridColumn: '', animation: 'none', margin: '0' });
+  return ghost;
+}
+
 export function bounce(el) {
   if (!el || !animationsOn()) return;
   el.classList.remove('bounce');

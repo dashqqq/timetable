@@ -1,6 +1,6 @@
 // Timetable Builder: pointer-based drag & drop, resize, swap, split/merge, undo/redo.
 import * as store from '../store.js';
-import { esc, toast, flip, bounce, sparkle, confirmDialog } from '../ui.js';
+import { esc, toast, flip, bounce, sparkle, confirmDialog, groupIndexOf, groupGhost } from '../ui.js';
 import { gridHTML } from '../grid.js';
 import {
   planDrop, applyPlan, findBlock, blockAt, describe, blockRange, fmtTime, maxSpan, resizeBlock,
@@ -19,7 +19,7 @@ export default {
       <div class="builder">
         <div class="page-head">
           <div><h1>🧩 Timetable Builder</h1>
-          <p class="sub">Drag cards to move or swap · drag the right edge to resize · tap a card to edit · tap an empty spot to add</p></div>
+          <p class="sub">Drag cards to move or swap · drag the right edge to resize · tap a card to edit · hold a card to switch its subject or teacher · drag one half of a split class to swap just that subject · tap an empty spot to add</p></div>
           <div class="head-actions">
             <a class="btn btn-ghost btn-sm" href="#/settings">⏰ Bell times & days</a>
             <button type="button" class="btn btn-primary btn-sm" data-open-display>📺 Open classroom screen</button>
@@ -235,6 +235,86 @@ export default {
       pop.querySelector('.chip')?.focus();
     }
 
+    // ------------------------------------------- hold a card: switch subject / teacher
+    let closeHold = null;
+    function holdMenu(blockEl, startGroup = 0) {
+      closeHold?.();
+      const id = blockEl.dataset.block;
+      let gi = Math.max(0, startGroup);
+      const pop = document.createElement('div');
+      pop.className = 'hold-menu';
+      pop.setAttribute('role', 'dialog');
+      pop.setAttribute('aria-label', 'Switch subject or teacher');
+      document.body.appendChild(pop);
+      const mark = () => { gridWrap.querySelectorAll('.hold-target').forEach((x) => x.classList.remove('hold-target')); gridWrap.querySelector(`[data-block="${id}"]`)?.classList.add('hold-target'); };
+      mark();
+      const place = () => {
+        const el = gridWrap.querySelector(`[data-block="${id}"]`) || blockEl;
+        const r = el.getBoundingClientRect();
+        const w = Math.min(380, innerWidth - 24);
+        pop.style.width = `${w}px`;
+        const left = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2));
+        pop.style.left = `${left}px`;
+        const h = pop.offsetHeight;
+        const below = r.bottom + 10 + h < innerHeight;
+        pop.style.top = `${below ? r.bottom + 10 : Math.max(12, r.top - h - 10)}px`;
+        pop.style.setProperty('--ox', `${r.left + r.width / 2 - left}px`);
+        pop.style.setProperty('--oy', below ? '0%' : '100%');
+      };
+      const fill = () => {
+        const t = tt();
+        const b = findBlock(t, id);
+        if (!b) return close();
+        const c = b.groups ? (b.groups[gi] || b.groups[0]) : b;
+        const dsc = describe(t, b);
+        pop.innerHTML = `
+          <div class="hm-head"><span class="hm-emoji">${esc(dsc.icon)}</span><b>${esc(b.groups ? 'Two groups' : dsc.name)}</b><button type="button" class="icon-btn" data-x aria-label="Close">✕</button></div>
+          ${b.groups ? `<div class="hm-tabs">${b.groups.map((g, i) => `<button type="button" class="hm-tab ${i === gi ? 'on' : ''}" data-gi="${i}">${esc(g.label)}</button>`).join('')}</div>` : ''}
+          <div class="hm-label">✨ Switch subject</div>
+          <div class="hm-chips">${t.subjects.map((s, i) => `<button type="button" class="chip ${s.id === c.subjectId ? 'on' : ''}" style="--c:${s.color};--i:${i}" data-subj="${s.id}">${esc(s.icon)} ${esc(s.abbr)}</button>`).join('')}</div>
+          <div class="hm-label">🧑‍🏫 Switch teacher</div>
+          <div class="hm-chips">${[{ id: '', name: 'No teacher' }, ...t.teachers].map((x, i) => `<button type="button" class="chip plain ${(x.id || null) === (c.teacherId || null) ? 'on' : ''}" style="--i:${i}" data-teach="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div>`;
+      };
+      const close = () => {
+        pop.remove();
+        gridWrap.querySelectorAll('.hold-target').forEach((x) => x.classList.remove('hold-target'));
+        document.removeEventListener('pointerdown', outside, true);
+        document.removeEventListener('keydown', key, true);
+        if (closeHold === close) closeHold = null;
+      };
+      const outside = (e) => { if (!pop.contains(e.target)) close(); };
+      const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+      closeHold = close;
+      fill();
+      place();
+      setTimeout(() => document.addEventListener('pointerdown', outside, true), 350);
+      document.addEventListener('keydown', key, true);
+      pop.addEventListener('click', (e) => {
+        const x = e.target.closest('button');
+        if (!x) return;
+        if (x.dataset.x !== undefined) return close();
+        if (x.dataset.gi !== undefined) { gi = Number(x.dataset.gi); fill(); sound.play('soft'); return; }
+        const subj = x.dataset.subj, teach = x.dataset.teach;
+        if (subj === undefined && teach === undefined) return;
+        renderGridAnimated(() => store.mutate((d) => {
+          const b = findBlock(d, id);
+          if (!b) return false;
+          const c = b.groups ? (b.groups[gi] || b.groups[0]) : b;
+          if (subj !== undefined) c.subjectId = subj; else c.teacherId = teach || null;
+        }, { source: 'builder' }));
+        renderInspector();
+        const nt = gridWrap.querySelector(`[data-block="${id}"]`);
+        if (!nt) return close(); // joined with a neighbour that is now the same lesson
+        mark();
+        bounce(nt);
+        const r = nt.getBoundingClientRect();
+        sparkle(r.left + r.width / 2, r.top + r.height / 2, 10);
+        sound.play(subj !== undefined ? 'swap' : 'pop');
+        fill();
+        place();
+      });
+    }
+
     // -------------------------------------------------------- drag & drop
     let drag = null;
 
@@ -272,6 +352,10 @@ export default {
       for (const [day, idx] of plan.cells || []) {
         gridWrap.querySelector(`[data-slot][data-day="${day}"][data-idx="${idx}"]`)?.classList.add(plan.ok ? 'drop-ok' : 'drop-bad');
       }
+      if (plan.ok && plan.kind === 'swapContent') {
+        const card = gridWrap.querySelector(`[data-block="${plan.b.id}"]`);
+        (plan.b.g !== null && card?.querySelectorAll('.b-group')[plan.b.g] || card)?.classList.add('swap-target');
+      }
       if (plan.ok && plan.kind === 'swap') {
         const other = plan.moves.find((m) => m.id !== drag.blockId);
         gridWrap.querySelector(`[data-block="${other?.id}"]`)?.classList.add('swap-target');
@@ -299,11 +383,23 @@ export default {
       drag = { x0: e.clientX, y0: e.clientY, started: false, src: resize ? 'resize' : blockEl ? 'block' : chip ? 'chip' : 'slot' };
       if (blockEl) {
         drag.el = blockEl;
+        const gEl = e.target.closest('.b-group');
+        if (gEl && blockEl.contains(gEl)) { drag.groupEl = gEl; drag.groupIndex = groupIndexOf(gEl); }
         drag.blockId = blockEl.dataset.block;
         const span = Number(blockEl.dataset.span);
         const r = blockEl.getBoundingClientRect();
         drag.grabOffset = Math.max(0, Math.min(span - 1, Math.floor(((e.clientX - r.left) / r.width) * span)));
         drag.offX = e.clientX - r.left; drag.offY = e.clientY - r.top;
+        if (drag.groupEl) { const gr = drag.groupEl.getBoundingClientRect(); drag.offX = e.clientX - gr.left; drag.offY = e.clientY - gr.top; }
+        // Hold still for half a second: a little menu to switch subject or teacher.
+        blockEl.classList.add('holding');
+        drag.holdTimer = setTimeout(() => {
+          if (!drag || drag.started || drag.el !== blockEl) return;
+          drag.held = true;
+          blockEl.classList.remove('holding');
+          sound.play('pop');
+          holdMenu(blockEl, drag.groupIndex ?? 0);
+        }, 500);
       } else if (chip) {
         drag.el = chip;
         drag.create = { type: 'lesson', subjectId: chip.dataset.id };
@@ -318,13 +414,15 @@ export default {
 
     function startDrag() {
       drag.started = true;
+      clearTimeout(drag.holdTimer);
+      closeHold?.();
       document.querySelector('.quick-add')?.remove();
       document.body.classList.add('is-dragging');
       gridWrap.querySelector('[data-grid]')?.classList.add('dragging');
       sound.play('pick');
       if (drag.src === 'resize') { drag.el.classList.add('resizing'); return; }
-      const r = drag.el.getBoundingClientRect();
-      const ghost = drag.el.cloneNode(true);
+      const r = (drag.groupEl || drag.el).getBoundingClientRect();
+      const ghost = drag.groupEl ? groupGhost(drag.groupEl, drag.el) : drag.el.cloneNode(true);
       ghost.classList.add('drag-ghost');
       ghost.classList.remove('selected');
       ghost.removeAttribute('data-block');
@@ -334,11 +432,11 @@ export default {
       ghost.insertAdjacentHTML('beforeend', '<span class="ghost-note"></span>');
       document.body.appendChild(ghost);
       drag.ghost = ghost;
-      if (drag.src === 'block') drag.el.classList.add('drag-source');
+      if (drag.src === 'block') (drag.groupEl || drag.el).classList.add('drag-source');
     }
 
     function onMove(e) {
-      if (!drag || drag.src === 'slot') return;
+      if (!drag || drag.src === 'slot' || drag.held) return;
       if (!drag.started) {
         if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) return;
         startDrag();
@@ -366,8 +464,10 @@ export default {
       const cell = cellFromPoint(e.clientX, e.clientY);
       if (!cell) { drag.plan = null; highlight(null); drag.ghost.querySelector('.ghost-note').textContent = ''; return; }
       const overBlock = blockAt(tt(), cell.day, cell.idx);
-      const plan = planDrop(tt(), drag.create ? { create: drag.create } : { blockId: drag.blockId, grabOffset: drag.grabOffset },
-        { ...cell, overBlockId: overBlock?.id || null });
+      const gHit = over.map((x) => x.closest?.('.b-group')).find((x) => x && !x.closest('.drag-ghost'));
+      const overGroupIndex = gHit && overBlock && gHit.closest('[data-block]')?.dataset.block === overBlock.id ? groupIndexOf(gHit) : undefined;
+      const plan = planDrop(tt(), drag.create ? { create: drag.create } : { blockId: drag.blockId, grabOffset: drag.grabOffset, groupIndex: drag.groupIndex },
+        { ...cell, overBlockId: overBlock?.id || null, overGroupIndex });
       drag.plan = plan;
       highlight(plan);
       drag.ghost.classList.toggle('bad', !plan.ok);
@@ -387,7 +487,9 @@ export default {
       document.body.classList.remove('is-dragging');
       clearHighlights();
       drag?.ghost?.remove();
-      drag?.el?.classList.remove('drag-source', 'resizing');
+      clearTimeout(drag?.holdTimer);
+      drag?.el?.classList.remove('drag-source', 'resizing', 'holding');
+      drag?.groupEl?.classList.remove('drag-source');
       gridWrap.querySelector('[data-grid]')?.classList.remove('dragging');
     }
     function onCancel() { endDrag(); drag = null; renderGrid(); }
@@ -396,7 +498,7 @@ export default {
       const d = drag;
       endDrag();
       drag = null;
-      if (!d) return;
+      if (!d || d.held) return;
       if (!d.started) {
         if (d.src === 'block' || d.src === 'resize') select(d.blockId || d.el.dataset.block);
         else if (d.src === 'slot') quickAdd(d.el.dataset.day, Number(d.el.dataset.idx), d.el);
@@ -434,11 +536,12 @@ export default {
       let touched = [];
       renderGridAnimated(() => store.mutate((x) => { touched = applyPlan(x, plan); }, { source: 'builder' }));
       sparkle(e.clientX, e.clientY, 8);
-      sound.play(plan.kind === 'swap' ? 'swap' : plan.kind === 'create' || plan.kind === 'replace' ? 'pop' : 'drop');
+      sound.play(plan.kind === 'swap' || plan.kind === 'swapContent' ? 'swap' : plan.kind === 'create' || plan.kind === 'replace' ? 'pop' : 'drop');
       select(plan.kind === 'create' ? touched[0] : (d.blockId || plan.replaceId), { focus: true });
     }
 
     root.addEventListener('pointerdown', onDown);
+    gridWrap.addEventListener('contextmenu', (e) => { if (e.target.closest('.tt-block')) e.preventDefault(); });
     root.querySelector('[data-open-display]').onclick = () => shell.openDisplay();
 
     // Keyboard: arrows move, Shift+arrows resize, Delete removes, Enter selects.
@@ -489,6 +592,7 @@ export default {
       },
       destroy() {
         endDrag();
+        closeHold?.();
         document.querySelector('.quick-add')?.remove();
         root.removeEventListener('pointerdown', onDown);
       },

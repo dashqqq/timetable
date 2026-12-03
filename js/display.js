@@ -1,5 +1,5 @@
 // Classroom display / presentation mode (weekly view + the day view). Cards can be dragged here too.
-import { esc, mascotHTML, confetti, bounce, sparkle, animationsOn } from './ui.js';
+import { esc, mascotHTML, confetti, bounce, sparkle, animationsOn, flip } from './ui.js';
 import { gridHTML, blockInner } from './grid.js';
 import * as sound from './sound.js';
 import { attachDisplayDnd } from './griddnd.js';
@@ -40,12 +40,15 @@ export function mountDisplay(el, opts) {
   let timer = null, idleTimer = null;
   let lastKey = null, lastMinute = -1, lastCurrent;
   let bubbleUntil = 0;
+  let lastSig = '';
+  const sigOf = (tt) => `${tt.className}|${tt.logo.length}|${tt.logo.slice(0, 40)}|${tt.appearance.mascot}`;
   const celebrateKey = () => `tt-celebrated-${now().toDateString()}`;
 
   function render() {
     const tt = opts.getTT();
     if (!tt) { el.innerHTML = '<div class="empty-state">Loading the timetable… 💃</div>'; return; }
     const logo = tt.logo.startsWith('data:') ? `<img src="${tt.logo}" alt="">` : esc(tt.logo);
+    lastSig = sigOf(tt);
     el.innerHTML = `
       <div class="display mode-${mode} ${opts.embedded ? 'embedded' : ''}">
         <header class="dsp-head">
@@ -79,6 +82,13 @@ export function mountDisplay(el, opts) {
     el.querySelectorAll('[data-action]').forEach((b) => b.onclick = () => opts.onAction?.(b.dataset.action, b));
     el.querySelector('[data-celebrate]').onclick = (e) => { e.currentTarget.hidden = true; };
     tick(true);
+  }
+
+  /** A change arrived (our own drag, another device, undo…): update in place and glide cards to their new spots. */
+  function refresh() {
+    const tt = opts.getTT();
+    if (!tt || !el.querySelector('.display') || sigOf(tt) !== lastSig) return render();
+    flip(el, '.tt-block[data-block], .today-card[data-block]', 'data-block', () => { lastKey = null; tick(true); });
   }
 
   function setMode(m) {
@@ -202,6 +212,8 @@ export function mountDisplay(el, opts) {
 
   function renderBody(tt, info, d) {
     const body = el.querySelector('[data-body]');
+    const settled = body.dataset.shown === mode; // only the first paint plays the pop-in
+    body.dataset.shown = mode;
     if (mode === 'week') {
       body.innerHTML = gridHTML(tt, { now: d, info, cls: 'display-grid' });
       return;
@@ -242,6 +254,7 @@ export function mountDisplay(el, opts) {
           ${done ? '<span class="tc-done" title="Done!">⭐</span>' : ''}
         </li>`;
       }).join('')}</ol>`;
+    if (settled) body.querySelector('.today-path')?.classList.add('settled');
   }
 
   function updateCountdowns(info, d) {
@@ -280,7 +293,7 @@ export function mountDisplay(el, opts) {
   { const tt = opts.getTT(); if (tt && nowInfo(tt, now()).state === 'after') celebrate(false); }
 
   return {
-    refresh: render,
+    refresh,
     setMode,
     destroy() {
       clearInterval(timer); clearTimeout(idleTimer);

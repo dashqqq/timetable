@@ -3,7 +3,7 @@
 // Uses the same move/swap rules as the Timetable Builder (planDrop / applyPlan).
 import * as store from './store.js';
 import * as sound from './sound.js';
-import { sparkle, flip } from './ui.js';
+import { sparkle, groupIndexOf, groupGhost } from './ui.js';
 import { planDrop, applyPlan, findBlock, blockAt } from './shared/ops.js';
 
 export function attachDisplayDnd(root) {
@@ -31,7 +31,10 @@ export function attachDisplayDnd(root) {
     const card = hits.map((e) => e.closest?.('[data-block]')).find((e) => e && !e.classList.contains('drag-ghost'));
     if (card) {
       const b = findBlock(tt, card.dataset.block);
-      if (b) return { day: b.day, idx: b.start, overBlockId: b.id };
+      if (b) {
+        const gi = groupIndexOf(hits.find((e) => card.contains(e) && e.closest?.('.b-group')));
+        return { day: b.day, idx: b.start, overBlockId: b.id, overGroupIndex: gi >= 0 ? gi : undefined };
+      }
     }
     const col = hits.map((e) => e.closest?.('[data-break-col]')).find(Boolean);
     if (col) return { day: tt.days[0].id, idx: Number(col.dataset.breakCol), overBlockId: null };
@@ -48,6 +51,10 @@ export function attachDisplayDnd(root) {
     if (!plan) return;
     if (plan.breakCol !== undefined) root.querySelector(`[data-break-col="${plan.breakCol}"]`)?.classList.add('col-bad');
     for (const [day, idx] of plan.cells || []) root.querySelector(`[data-slot][data-day="${day}"][data-idx="${idx}"]`)?.classList.add(plan.ok ? 'drop-ok' : 'drop-bad');
+    if (plan.ok && plan.kind === 'swapContent') {
+      const card = root.querySelector(`[data-block="${plan.b.id}"]`);
+      (plan.b.g !== null && card?.querySelectorAll('.b-group')[plan.b.g] || card)?.classList.add('swap-target');
+    }
     if (plan.ok && plan.kind === 'swap') {
       const other = plan.moves.find((m) => m.id !== drag.blockId);
       root.querySelectorAll(`[data-block="${other?.id}"]`).forEach((e) => e.classList.add('swap-target'));
@@ -60,9 +67,12 @@ export function attachDisplayDnd(root) {
     if (!el || !root.contains(el)) return;
     const r = el.getBoundingClientRect();
     const span = Number(el.dataset.span || 1);
+    const groupEl = e.target.closest('.b-group');
     drag = {
+      groupEl: groupEl && el.contains(groupEl) ? groupEl : null,
+      groupIndex: groupEl && el.contains(groupEl) ? groupIndexOf(groupEl) : undefined,
       el, blockId: el.dataset.block, x0: e.clientX, y0: e.clientY, started: false,
-      offX: e.clientX - r.left, offY: e.clientY - r.top,
+      offX: e.clientX - (groupEl ? groupEl.getBoundingClientRect().left : r.left), offY: e.clientY - (groupEl ? groupEl.getBoundingClientRect().top : r.top),
       grabOffset: el.classList.contains('tt-block') ? Math.max(0, Math.min(span - 1, Math.floor(((e.clientX - r.left) / r.width) * span))) : 0,
     };
     e.preventDefault();
@@ -75,8 +85,8 @@ export function attachDisplayDnd(root) {
     drag.started = true;
     document.body.classList.add('is-dragging');
     root.querySelector('.display-grid')?.classList.add('dragging');
-    const r = drag.el.getBoundingClientRect();
-    const ghost = drag.el.cloneNode(true);
+    const r = (drag.groupEl || drag.el).getBoundingClientRect();
+    const ghost = drag.groupEl ? groupGhost(drag.groupEl, drag.el) : drag.el.cloneNode(true);
     ghost.classList.add('drag-ghost');
     ghost.classList.remove('is-now', 'is-next', 'st-now', 'st-next');
     ghost.removeAttribute('data-block');
@@ -84,7 +94,7 @@ export function attachDisplayDnd(root) {
     ghost.insertAdjacentHTML('beforeend', '<span class="ghost-note"></span>');
     document.body.appendChild(ghost);
     drag.ghost = ghost;
-    drag.el.classList.add('drag-source');
+    (drag.groupEl || drag.el).classList.add('drag-source');
     sound.play('pick');
   }
 
@@ -97,7 +107,7 @@ export function attachDisplayDnd(root) {
     e.preventDefault();
     drag.ghost.style.transform = `translate(${e.clientX - drag.offX}px, ${e.clientY - drag.offY}px) rotate(-3deg)`;
     const target = targetAt(e.clientX, e.clientY);
-    drag.plan = target ? planDrop(store.state.draft, { blockId: drag.blockId, grabOffset: drag.grabOffset }, target) : null;
+    drag.plan = target ? planDrop(store.state.draft, { blockId: drag.blockId, grabOffset: drag.grabOffset, groupIndex: drag.groupIndex }, target) : null;
     mark(drag.plan);
     drag.ghost.classList.toggle('bad', !!drag.plan && !drag.plan.ok);
     drag.ghost.querySelector('.ghost-note').textContent = drag.plan?.note || '';
@@ -112,6 +122,7 @@ export function attachDisplayDnd(root) {
     clearMarks();
     drag?.ghost?.remove();
     drag?.el?.classList.remove('drag-source');
+    drag?.groupEl?.classList.remove('drag-source');
   }
   function onCancel() { cleanup(); drag = null; }
 
@@ -126,10 +137,8 @@ export function attachDisplayDnd(root) {
       return;
     }
     if (plan.kind === 'none') return;
-    flip(root, '.tt-block[data-block], .today-card[data-block]', 'data-block', () => {
-      store.mutate((tt) => applyPlan(tt, plan), { source: 'display' });
-    });
-    sound.play(plan.kind === 'swap' ? 'swap' : 'drop');
+    store.mutate((tt) => applyPlan(tt, plan), { source: 'display' }); // the display glides the cards into place
+    sound.play(plan.kind === 'swap' || plan.kind === 'swapContent' ? 'swap' : 'drop');
     sparkle(e.clientX, e.clientY, 8);
   }
 

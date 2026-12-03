@@ -12,13 +12,36 @@
   <meta name="apple-mobile-web-app-title" content="Selena's Timetable">
   <meta name="theme-color" content="#ff8fb7">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Chewy&family=Comic+Neue:wght@400;700&family=Fredoka:wght@400;500;600;700&family=Nunito:wght@500;700;800&family=Patrick+Hand&family=Quicksand:wght@500;600;700&family=Sniglet:wght@400;800&display=swap">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-  <div id="app"><div class="boot">🌈</div></div>
+  <div id="app"><div class="boot" role="status" aria-label="Loading">
+    <div class="mascot mascot-buddy big boot-buddy">
+    <svg viewBox="0 0 120 130">
+      <ellipse class="m-shadow" cx="60" cy="122" rx="30" ry="5"/>
+      <g class="m-body">
+        <path class="m-leaf" d="M60 22 C58 12 50 6 40 6 C46 12 52 16 60 22 C62 12 70 6 80 8 C72 12 66 16 60 22Z"/>
+        <path class="m-fill" d="M60 20 C92 20 104 46 104 72 C104 100 86 112 60 112 C34 112 16 100 16 72 C16 46 28 20 60 20Z"/>
+        <ellipse class="m-belly" cx="60" cy="86" rx="26" ry="19"/>
+        <g class="m-eyes">
+          <ellipse class="m-eye" cx="45" cy="64" rx="6" ry="8"/><ellipse class="m-eye" cx="75" cy="64" rx="6" ry="8"/>
+          <g class="m-pupils"><circle cx="47" cy="61" r="2.2" fill="#fff"/><circle cx="77" cy="61" r="2.2" fill="#fff"/></g>
+        </g>
+        <ellipse class="m-cheek" cx="34" cy="78" rx="7" ry="4"/><ellipse class="m-cheek" cx="86" cy="78" rx="7" ry="4"/>
+        <path class="m-mouth" d="M50 78 Q60 92 70 78"/>
+        <g class="m-arm m-arm-l"><ellipse cx="22" cy="84" rx="8" ry="12"/></g>
+        <g class="m-arm m-arm-r"><ellipse cx="98" cy="84" rx="8" ry="12"/></g>
+      </g>
+    </svg>
+    <span class="boot-spark s1">✨</span><span class="boot-spark s2">💖</span><span class="boot-spark s3">✨</span></div>
+    <div class="boot-text">Hello, Selena! 💕</div>
+  </div></div>
   <noscript>Please turn on JavaScript to use the timetable.</noscript>
   <script type="module" src="js/main.js"></script>
 </body>

@@ -1,0 +1,11 @@
+{
+  "name": "Selena's Timetable",
+  "short_name": "Timetable",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffe8f1",
+  "theme_color": "#ff8fb7",
+  "icons": [
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

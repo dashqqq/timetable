@@ -102,6 +102,16 @@ export function planDrop(tt, drag, target) {
   if (!b) return { ok: false, cells: [], note: '' };
   const mk = (kind, moves, note = '') => ({ ok: true, kind, moves, cells: cellsFor(moves), note });
 
+  // Dragging ONE group out of a split class: swap just its subject + teacher with another class
+  // (or with the other group of the same class). The cards themselves stay where they are.
+  if (Number.isInteger(drag.groupIndex) && b.groups?.[drag.groupIndex]) {
+    const o = target.overBlockId ? findBlock(tt, target.overBlockId) : null;
+    if (!o) return { ok: false, cells: [], note: 'Drop on another class to swap just this one' };
+    const oi = o.groups ? (Number.isInteger(target.overGroupIndex) ? target.overGroupIndex : 0) : null;
+    if (o.id === b.id && (oi === null || oi === drag.groupIndex)) return { ok: true, kind: 'none', moves: [], cells: [], note: '' };
+    return { ok: true, kind: 'swapContent', a: { id: b.id, g: drag.groupIndex }, b: { id: o.id, g: oi }, cells: cellsFor([o]), note: 'Swap just this one!' };
+  }
+
   const overId = target.overBlockId && target.overBlockId !== b.id ? target.overBlockId : null;
   if (overId) {
     const o = findBlock(tt, overId);
@@ -145,6 +155,14 @@ export function applyPlan(tt, plan) {
   if (plan.moves) for (const m of plan.moves) {
     const b = findBlock(tt, m.id);
     if (b) { b.day = m.day; b.start = m.start; b.span = m.span; touched.push(b.id); }
+  }
+  if (plan.kind === 'swapContent') {
+    const pick = (x) => { const blk = findBlock(tt, x.id); return blk && (x.g === null ? blk : blk.groups?.[x.g]); };
+    const A = pick(plan.a), B = pick(plan.b);
+    if (A && B) {
+      for (const k of ['subjectId', 'teacherId']) { const t = A[k]; A[k] = B[k]; B[k] = t; }
+      touched.push(plan.a.id, plan.b.id);
+    }
   }
   if (plan.kind === 'create') {
     const nb = newBlockFrom(tt, plan.create);
