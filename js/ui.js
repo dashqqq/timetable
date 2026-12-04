@@ -246,13 +246,26 @@ export function sparkleScreen(n = 26) {
 
 // ---- Mascot -------------------------------------------------------------------
 export const MASCOTS = [
-  { id: 'buddy', label: 'Sprout Buddy' },
+  { id: 'buddy', label: 'Sprout Buddy' }, { id: 'moon', label: 'Moon Buddy' },
   { id: '🦉', label: 'Owl' }, { id: '🐻', label: 'Bear' }, { id: '🦕', label: 'Dino' }, { id: '🐙', label: 'Octopus' },
   { id: '🐰', label: 'Bunny' }, { id: '🚀', label: 'Rocket' }, { id: '🧸', label: 'Teddy' }, { id: '🦄', label: 'Unicorn' },
   { id: '🐝', label: 'Bee' }, { id: '🐼', label: 'Panda' }, { id: '🦊', label: 'Fox' }, { id: '🐑', label: 'Sheep' }, { id: '🌟', label: 'Star' },
 ];
 
 export function mascotHTML(kind = 'buddy', cls = '') {
+  if (kind === 'moon') return `<div class="mascot mascot-moon ${cls}" aria-hidden="true">
+  <svg viewBox="0 0 120 130">
+    <defs><linearGradient id="mmg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#bddcff"/></linearGradient></defs>
+    <ellipse class="m-shadow" cx="60" cy="122" rx="28" ry="5"/>
+    <g class="m-body">
+      <path class="m-crescent" d="M64.7 18.5 A46 46 0 1 0 98.5 85.9 A38 38 0 0 1 64.7 18.5 Z"/>
+      <path class="m-star m-star1" d="M96 22l2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5-3.7-3.4 5-.6z"/>
+      <path class="m-star m-star2" d="M104 58l1.4 2.9 3.2.4-2.3 2.1.6 3.1-2.9-1.6-2.9 1.6.6-3.1-2.3-2.1 3.2-.4z"/>
+      <path class="m-happy-eye" d="M20 62 Q27 53 34 62"/>
+      <ellipse class="m-cheek" cx="23" cy="74" rx="6.5" ry="4"/>
+      <path class="m-mouth" d="M27 79 Q32 85 37 79"/>
+    </g>
+  </svg></div>`;
   if (kind !== 'buddy') return `<div class="mascot mascot-emoji ${cls}" aria-hidden="true"><span>${esc(kind)}</span></div>`;
   return `<div class="mascot mascot-buddy ${cls}" aria-hidden="true">
   <svg viewBox="0 0 120 130">

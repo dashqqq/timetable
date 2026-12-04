@@ -7,8 +7,8 @@ import { DEFAULT_APPEARANCE, DEFAULT_SETTINGS } from './shared/defaults.js';
 export const THEMES = [
   { id: 'rainbow', name: 'Pastel Rainbow', emoji: '🌈', font: 'Fredoka', mascot: 'buddy', pattern: 'dots', decor: ['🌈', '⭐', '☁️', '💖', '✨'],
     colors: { bg: '#fff6fb', bg2: '#eef6ff', surface: '#ffffff', ink: '#4b3f6b', muted: '#8f86a8', primary: '#ff8fb7', accent: '#7cc8ff', accent2: '#ffd36e' } },
-  { id: 'moon', name: 'Moonlight Dreams', emoji: '🌙', font: 'Quicksand', mascot: '🌙', pattern: 'moons', decor: ['🌙', '⭐', '✨', '☁️', '🌟'], dark: true,
-    colors: { bg: '#262050', bg2: '#5a3d8c', surface: '#342d68', ink: '#fff6dd', muted: '#cdc3f2', primary: '#c78df0', accent: '#ffd98a', accent2: '#8fd8ff' } },
+  { id: 'moon', name: 'Moonlight', emoji: '🌙', font: 'Quicksand', mascot: 'moon', pattern: 'moons', decor: ['🌙', '✨', '⭐', '☁️', '🌟'], dark: true,
+    colors: { bg: '#0a1822', bg2: '#173a4d', surface: '#13293a', ink: '#e9f4ff', muted: '#98b4cb', primary: '#418ad4', accent: '#bfe4ff', accent2: '#dfe9f5' } },
   { id: 'clouds', name: 'Dreamy Clouds', emoji: '☁️', font: 'Quicksand', mascot: '🐑', pattern: 'clouds', decor: ['☁️', '🌤️', '🎈', '✨', '🪁'],
     colors: { bg: '#eef5ff', bg2: '#fbf1ff', surface: '#ffffff', ink: '#3d4a6b', muted: '#7d88a8', primary: '#8bb4ff', accent: '#c4a3ff', accent2: '#ffd6a5' } },
   { id: 'garden', name: 'Flower Garden', emoji: '🌸', font: 'Fredoka', mascot: '🐝', pattern: 'flowers', decor: ['🌸', '🌼', '🦋', '🌷', '🐞'],
@@ -54,7 +54,7 @@ function patternSvg(kind, color) {
     flowers: `<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'><g fill='${c}' opacity='.2'><circle cx='16' cy='10' r='4'/><circle cx='22' cy='16' r='4'/><circle cx='16' cy='22' r='4'/><circle cx='10' cy='16' r='4'/></g><circle cx='16' cy='16' r='3' fill='${c}' opacity='.35'/><circle cx='46' cy='46' r='2.4' fill='${c}' opacity='.25'/></svg>`,
     leaves: `<svg xmlns='http://www.w3.org/2000/svg' width='70' height='70'><path d='M12 30c0-12 10-20 22-20 0 12-10 20-22 20z' fill='${c}' opacity='.18'/><path d='M44 60c0-8 7-14 15-14 0 8-7 14-15 14z' fill='${c}' opacity='.14'/></svg>`,
     waves: `<svg xmlns='http://www.w3.org/2000/svg' width='80' height='40'><path d='M0 20q10-10 20 0t20 0 20 0 20 0' stroke='${c}' stroke-width='3' fill='none' opacity='.18'/></svg>`,
-    moons: `<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90'><path d='M22 10a12 12 0 1 0 12 16 10 10 0 0 1-12-16z' fill='${c}' opacity='.24'/><path d='M66 58l1.8 3.8 4.2.5-3.1 2.9.8 4.1-3.7-2-3.7 2 .8-4.1-3.1-2.9 4.2-.5z' fill='${c}' opacity='.22'/><circle cx='70' cy='18' r='1.8' fill='${c}' opacity='.3'/><circle cx='14' cy='64' r='1.6' fill='${c}' opacity='.28'/><circle cx='46' cy='40' r='1.2' fill='${c}' opacity='.25'/></svg>`,
+    moons: `<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><path d='M30 22a11 11 0 1 0 11 14 9 9 0 0 1-11-14z' fill='${c}' opacity='.2'/><path d='M92 84l1.5 3.2 3.5.4-2.6 2.4.7 3.4-3.1-1.7-3.1 1.7.7-3.4-2.6-2.4 3.5-.4z' fill='${c}' opacity='.2'/><circle cx='88' cy='24' r='1.6' fill='${c}' opacity='.28'/><circle cx='20' cy='86' r='1.4' fill='${c}' opacity='.24'/><circle cx='58' cy='58' r='1' fill='${c}' opacity='.22'/><circle cx='104' cy='56' r='1' fill='${c}' opacity='.2'/><circle cx='52' cy='102' r='1.2' fill='${c}' opacity='.22'/></svg>`,
     grid: `<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36'><path d='M36 0H0v36' stroke='${c}' stroke-width='1.5' fill='none' opacity='.16'/></svg>`,
   }[kind];
   return svg ? `url("data:image/svg+xml,${svg}")` : 'none';
@@ -74,6 +74,7 @@ export function applyAppearance(tt) {
   root.style.setProperty('--radius', RADII[a.corner] || RADII.round);
   root.style.setProperty('--pattern', patternSvg(a.pattern, theme.colors.primary));
   document.body.classList.toggle('theme-dark', !!theme.dark);
+  document.body.dataset.skin = theme.id;
   for (const s of ['soft', 'flat', 'sticker', 'outline']) document.body.classList.toggle(`card-${s}`, a.cardStyle === s);
   document.body.classList.toggle('no-anim', tt.settings?.animations === false);
   document.body.classList.toggle('hide-icons', tt.settings?.showIcons === false);

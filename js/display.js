@@ -220,7 +220,7 @@ export function mountDisplay(el, opts) {
       <div class="pg-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="School day progress">
         <div class="pg-fill" style="width:${pct}%"></div>
         ${markers}
-        <span class="pg-walker" style="left:${pct}%">${tt.appearance.mascot === 'buddy' ? '💃' : esc(tt.appearance.mascot)}</span>
+        <span class="pg-walker" style="left:${pct}%">${tt.appearance.mascot === 'buddy' ? '💃' : tt.appearance.mascot === 'moon' ? '🌙' : esc(tt.appearance.mascot)}</span>
         <span class="pg-flag">🏁</span>
       </div>
       <div class="pg-label">${label}</div>`;
