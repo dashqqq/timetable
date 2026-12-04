@@ -58,6 +58,8 @@ const overlaps = (a, b) => a.day === b.day && a.start < b.start + b.span && b.st
 
 /** The teacher who most often teaches a subject — used when dropping a new lesson. */
 export function suggestTeacher(tt, subjectId) {
+  const owner = (tt.teachers || []).find((t) => (t.subjectIds || []).includes(subjectId));
+  if (owner) return owner.id;
   const counts = new Map();
   for (const b of tt.blocks) {
     const items = b.groups ? b.groups : [b];
@@ -66,6 +68,25 @@ export function suggestTeacher(tt, subjectId) {
   let best = null, max = 0;
   for (const [t, c] of counts) if (c > max) { best = t; max = c; }
   return best;
+}
+
+/**
+ * Give a subject to a teacher (on = true) or take it away (on = false).
+ * A subject has one teacher: assigning moves it from anyone else, and every lesson of that
+ * subject (including split-class groups) switches to the new teacher.
+ */
+export function assignSubject(tt, teacherId, subjectId, on) {
+  const teacher = tt.teachers.find((t) => t.id === teacherId);
+  if (!teacher) return;
+  for (const t of tt.teachers) t.subjectIds = (t.subjectIds || []).filter((x) => x !== subjectId);
+  if (on) teacher.subjectIds.push(subjectId);
+  for (const b of tt.blocks) {
+    for (const g of (b.groups || [b])) {
+      if (g.subjectId !== subjectId) continue;
+      if (on) g.teacherId = teacherId;
+      else if (g.teacherId === teacherId) g.teacherId = null;
+    }
+  }
 }
 
 function cellsFor(moves) {
