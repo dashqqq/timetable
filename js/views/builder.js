@@ -26,7 +26,6 @@ export default {
           </div>
         </div>
         <div class="builder-main">
-          <aside class="tray card" aria-label="Subject tray" data-tray></aside>
           <div class="grid-card card">
             <div class="grid-wrap" data-gridwrap></div>
           </div>
@@ -34,7 +33,6 @@ export default {
         </div>
       </div>`;
     const gridWrap = root.querySelector('[data-gridwrap]');
-    const trayEl = root.querySelector('[data-tray]');
     const inspEl = root.querySelector('[data-inspector]');
 
     // ---------------------------------------------------------------- render
@@ -44,18 +42,6 @@ export default {
     }
     function renderGridAnimated(fn) {
       flip(gridWrap, '.tt-block[data-block]', 'data-block', () => { fn?.(); renderGrid(); });
-    }
-
-    function renderTray() {
-      const t = tt();
-      trayEl.innerHTML = `
-        <h3>📚 Subjects</h3>
-        <div class="chips">${t.subjects.map((s) => `<button type="button" class="chip" data-chip data-type="lesson" data-id="${s.id}" style="--c:${s.color}" title="Drag ${esc(s.name)} onto the timetable">
-          <span>${esc(s.icon)}</span><span>${esc(s.abbr)}</span></button>`).join('') || '<p class="muted">No subjects yet.</p>'}</div>
-        <a class="tray-link" href="#/subjects">＋ Add or edit subjects</a>
-        <h3>🍽️ Breaks</h3>
-        <p class="tray-note">Breaks are fixed columns for the whole week — they don't move.</p>
-        <a class="tray-link" href="#/breaks">🍱 Set up break times</a>`;
     }
 
     function renderInspector() {
@@ -70,7 +56,7 @@ export default {
             <ul class="tips">
               <li>🔀 Drop a card on another to <b>swap</b> them</li>
               <li>↔️ Drag a card's right edge to make a <b>double period</b></li>
-              <li>🎨 Drop a tray subject onto a card to <b>replace</b> it</li>
+              <li>✋ Hold a card to <b>switch its subject</b></li>
               <li>🍎 Break columns are fixed — edit them in <a href="#/breaks">Break Management</a></li>
               <li>⌨️ Arrow keys move the focused card, Shift+←/→ resize</li>
               <li>🤝 Two same lessons side by side join into one card</li>
@@ -338,7 +324,6 @@ export default {
 
     function clearHighlights() {
       gridWrap.querySelectorAll('.drop-ok,.drop-bad,.swap-target,.col-bad').forEach((el) => el.classList.remove('drop-ok', 'drop-bad', 'swap-target', 'col-bad'));
-      trayEl.querySelector('[data-trash]')?.classList.remove('over');
     }
     function highlight(plan) {
       clearHighlights();
@@ -450,14 +435,6 @@ export default {
       }
       drag.ghost.style.transform = `translate(${e.clientX - drag.offX}px, ${e.clientY - drag.offY}px) rotate(-3deg)`;
       const over = document.elementsFromPoint(e.clientX, e.clientY);
-      const onTrash = over.some((el) => el.closest?.('[data-trash]'));
-      if (onTrash && drag.blockId) {
-        clearHighlights();
-        trayEl.querySelector('[data-trash]').classList.add('over');
-        drag.plan = { trash: true, ok: true };
-        drag.ghost.querySelector('.ghost-note').textContent = 'Remove';
-        return;
-      }
       const cell = cellFromPoint(e.clientX, e.clientY);
       if (!cell) { drag.plan = null; highlight(null); drag.ghost.querySelector('.ghost-note').textContent = ''; return; }
       const overBlock = blockAt(tt(), cell.day, cell.idx);
@@ -524,7 +501,6 @@ export default {
         return;
       }
       const plan = d.plan;
-      if (plan?.trash) { deleteBlock(d.blockId); return; }
       if (!plan || !plan.ok) {
         sound.play('error');
         return;
@@ -574,7 +550,6 @@ export default {
       select(id, { focus: true });
     });
 
-    renderTray();
     renderGrid();
     renderInspector();
     root.querySelector('.builder-main').classList.toggle('has-selection', !!selectedId);
@@ -585,7 +560,7 @@ export default {
         if (evt.source === 'builder') { renderInspector(); return; }
         if (evt.source === 'insp-text') { renderGrid(); return; }
         if (evt.source === 'inspector') { renderGridAnimated(); renderInspector(); return; }
-        renderTray(); renderGrid(); renderInspector();
+        renderGrid(); renderInspector();
       },
       destroy() {
         endDrag();
