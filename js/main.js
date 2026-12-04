@@ -6,6 +6,7 @@ import { applyAppearance } from './theme.js';
 import { renderLogin } from './views/login.js';
 import { createShell } from './views/shell.js';
 import { mountDisplay } from './display.js';
+import { attachPullToRefresh } from './pullrefresh.js';
 
 const app = document.getElementById('app');
 let current = null; // { kind, destroy, shell? }
@@ -122,6 +123,12 @@ async function route() {
   }
   current.shell.setSection(section);
 }
+
+// Pull down to refresh on every page (the classroom screen has its own).
+attachPullToRefresh({
+  enabled: () => !document.querySelector('.display-host'),
+  onRefresh: async () => { if (store.state.dirty) await store.save().catch(() => {}); },
+});
 
 window.addEventListener('hashchange', route);
 window.addEventListener('auth-expired', () => {

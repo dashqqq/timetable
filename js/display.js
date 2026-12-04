@@ -73,6 +73,7 @@ export function mountDisplay(el, opts) {
             <button type="button" class="seg-btn ${mode === 'today' ? 'on' : ''}" data-mode="today" aria-pressed="${mode === 'today'}">🎒 Day view</button>
           </div>
           <button type="button" class="btn btn-ghost btn-sm" data-fs>⛶ <span>${document.fullscreenElement ? 'Exit full screen' : 'Full screen'}</span></button>
+          ${opts.embedded ? '' : '<button type="button" class="btn btn-ghost btn-sm" data-reload title="Refresh" aria-label="Refresh">🔄</button>'}
           ${opts.extraControls || ''}
         </div>
         <div class="dsp-lockpill" data-lockpill role="status"><span class="lp-ic">🔒</span> Screen locked <small>· hold the mascot to unlock</small></div></footer>
@@ -84,6 +85,8 @@ export function mountDisplay(el, opts) {
     lastKey = null; lastMinute = -1;
     el.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => setMode(b.dataset.mode));
     el.querySelector('[data-fs]').onclick = () => (opts.onAction ? opts.onAction('fullscreen') : toggleFullscreen());
+    const rb = el.querySelector('[data-reload]');
+    if (rb) rb.onclick = () => startRefresh();
     el.querySelectorAll('[data-action]').forEach((b) => b.onclick = () => opts.onAction?.(b.dataset.action, b));
     el.querySelector('[data-celebrate]').onclick = (e) => { e.currentTarget.hidden = true; };
     syncHistory();
@@ -324,8 +327,8 @@ export function mountDisplay(el, opts) {
   const GUARDED = ['pointerdown', 'mousedown', 'click', 'dblclick', 'contextmenu', 'dragstart'];
 
   // ---- Pull down to refresh (like YouTube): drag down from the top or an empty spot ----
-  const PULL_AT = 72;
-  let pull = null, refreshing = false, lastTouchEnd = 0;
+  const PULL_AT = 56;
+  let pull = null, refreshing = false;
   const ptrEl = () => el.querySelector('[data-ptr]');
   function scrolledAway(t) {
     for (let n = t; n && n !== el; n = n.parentElement) if (n.scrollTop > 0) return true;
@@ -335,16 +338,16 @@ export function mountDisplay(el, opts) {
     if (opts.embedded || locked || refreshing) return;
     if (target.closest?.('button, a, input, select, textarea, .tt-block, .today-card, .dsp-controls, .dsp-now .mascot, .dsp-celebrate:not([hidden]), .hold-menu')) return;
     if (scrolledAway(target)) return;
-    pull = { y0: y, dy: 0, active: false };
+    pull = { y0: y, dy: 0, active: false, id: null };
   }
   function pullMove(y, e) {
     if (!pull) return;
     const raw = y - pull.y0;
-    if (!pull.active && raw < 0) { pull = null; return; }
-    // On iPad the page must be told "this is mine" from the very first downward move, or iOS keeps the gesture for itself.
-    if (raw > 0 && e?.cancelable) e.preventDefault();
+    // A little upward wobble at the very start is normal for a finger: only give up on a clear upward drag.
+    if (!pull.active && raw < -24) { pull = null; return; }
+    if (raw >= 0 && e?.cancelable) e.preventDefault();
     if (!pull.active) { if (raw < 12) return; pull.active = true; el.querySelector('.display')?.classList.add('pulling'); }
-    pull.dy = Math.max(0, Math.min(150, raw * 0.5));
+    pull.dy = Math.max(0, Math.min(150, raw * 0.6));
     const p = ptrEl(); if (!p) return;
     const ready = pull.dy >= PULL_AT;
     p.classList.add('on', 'dragging');
@@ -353,6 +356,21 @@ export function mountDisplay(el, opts) {
     p.querySelector('.ptr-ic').style.transform = `rotate(${Math.min(180, pull.dy * 2.6)}deg)`;
     p.querySelector('.ptr-t').textContent = ready ? 'Let go to refresh ✨' : 'Pull down to refresh';
     const b = el.querySelector('.dsp-body'); if (b) b.style.transform = `translateY(${pull.dy * 0.35}px)`;
+  }
+  function startRefresh() {
+    if (refreshing) return;
+    refreshing = true;
+    const p = ptrEl();
+    if (p) {
+      p.classList.add('on', 'spin');
+      p.classList.remove('ready', 'dragging');
+      p.style.transform = 'translate(-50%, 14px)';
+      p.querySelector('.ptr-ic').style.transform = '';
+      p.querySelector('.ptr-ic').textContent = '⟳';
+      p.querySelector('.ptr-t').textContent = 'Refreshing…';
+    }
+    sound.play('pop');
+    setTimeout(async () => { try { await opts.onRefresh?.(); } catch { /* reload anyway */ } location.reload(); }, 750);
   }
   function pullEnd() {
     if (!pull) return;
@@ -364,25 +382,23 @@ export function mountDisplay(el, opts) {
     if (!p) return;
     p.classList.remove('dragging');
     if (active && dy >= PULL_AT) {
-      refreshing = true;
-      p.classList.add('on', 'spin');
-      p.classList.remove('ready');
-      p.style.transform = 'translate(-50%, 14px)';
-      p.querySelector('.ptr-ic').style.transform = '';
-      p.querySelector('.ptr-ic').textContent = '⟳';
-      p.querySelector('.ptr-t').textContent = 'Refreshing…';
-      sound.play('pop');
-      setTimeout(async () => { try { await opts.onRefresh?.(); } catch { /* reload anyway */ } location.reload(); }, 750);
+      startRefresh();
     } else {
       p.classList.remove('on', 'ready');
       p.style.transform = '';
     }
   }
-  const onTouchStart = (e) => { if (e.touches.length === 1) pullStart(e.touches[0].clientY, e.target); else pull = null; };
-  const onTouchMove = (e) => { if (pull && e.touches.length === 1) pullMove(e.touches[0].clientY, e); };
-  const onTouchEnd = () => { lastTouchEnd = Date.now(); pullEnd(); };
-  const onMouseDown = (e) => { if (e.button === 0 && Date.now() - lastTouchEnd > 700) pullStart(e.clientY, e.target); };
-  const onMouseMove = (e) => { if (pull) pullMove(e.clientY, null); };
+  // Pointer events + capture: the finger keeps talking to the screen even if a tile under it is redrawn.
+  const onPullDown = (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (!e.isPrimary) { pull = null; return; }
+    pullStart(e.clientY, e.target);
+    if (pull) { pull.id = e.pointerId; try { el.setPointerCapture(e.pointerId); } catch { /* fine */ } }
+  };
+  const onPullMove = (e) => { if (pull && e.pointerId === pull.id) pullMove(e.clientY, e); };
+  const onPullUp = (e) => { if (pull && (e.pointerId === pull.id || e.type === 'pointercancel')) { try { el.releasePointerCapture(e.pointerId); } catch { /* fine */ } pullEnd(); } };
+  // Belt and braces for iOS: once a pull has begun, the page itself must not scroll or bounce.
+  const onPullTouch = (e) => { if (pull && e.cancelable && e.touches[0] && e.touches[0].clientY >= pull.y0 - 24) e.preventDefault(); };
 
   function toggleFullscreen() {
     if (document.fullscreenElement) document.exitFullscreen?.();
@@ -416,13 +432,11 @@ export function mountDisplay(el, opts) {
     window.addEventListener('pointerup', holdEnd);
     window.addEventListener('pointercancel', holdEnd);
     el.addEventListener('contextmenu', (e) => { if (e.target.closest?.('.dsp-now .mascot')) e.preventDefault(); });
-    el.addEventListener('touchstart', onTouchStart, { passive: true });
-    el.addEventListener('touchmove', onTouchMove, { passive: false });
-    el.addEventListener('touchend', onTouchEnd);
-    el.addEventListener('touchcancel', onTouchEnd);
-    el.addEventListener('mousedown', onMouseDown);
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', pullEnd);
+    el.addEventListener('pointerdown', onPullDown);
+    el.addEventListener('pointermove', onPullMove);
+    el.addEventListener('pointerup', onPullUp);
+    el.addEventListener('pointercancel', onPullUp);
+    el.addEventListener('touchmove', onPullTouch, { passive: false });
   }
   render();
   onMove();
@@ -444,8 +458,6 @@ export function mountDisplay(el, opts) {
       window.removeEventListener('pointermove', holdMove);
       window.removeEventListener('pointerup', holdEnd);
       window.removeEventListener('pointercancel', holdEnd);
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', pullEnd);
     },
   };
 }
