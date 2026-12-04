@@ -331,7 +331,7 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 .tt-block.is-next { outline: 3px dashed var(--accent); outline-offset: 2px; }
 
 /* Builder */
-.builder-main { display: grid; grid-template-columns: 180px minmax(0, 1fr) 290px; gap: 1rem; align-items: start; }
+.builder-main { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 1rem; align-items: start; }
 .tray { padding: 1rem .8rem; position: sticky; top: 80px; max-height: calc(100vh - 100px); overflow: auto; }
 .tray h3 { font-size: 1rem; margin: .2rem 0 .5rem; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -652,8 +652,8 @@ body.no-anim #decor { display: none; }
 
 /* Responsive */
 @media (max-width: 1280px) {
-  .builder-main { grid-template-columns: 160px minmax(0, 1fr); }
-  .inspector { grid-column: 2; position: static; max-height: none; }
+  .builder-main { grid-template-columns: minmax(0, 1fr); }
+  .inspector { grid-column: 1; position: static; max-height: none; }
   .builder-main.has-selection .inspector { box-shadow: 0 0 0 3px var(--primary), var(--shadow); }
   .custom-layout { grid-template-columns: minmax(0, 1fr) 340px; }
 }
