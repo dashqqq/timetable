@@ -886,3 +886,43 @@ body.theme-dark .mini-day li { background: var(--c); }
 #view { transition: transform .35s cubic-bezier(.3,1.4,.6,1); }
 body.ptr-pulling #view { transition: none; }
 body.ptr-pulling, body.ptr-pulling * { -webkit-user-select: none; user-select: none; }
+
+/* ---- delete in the hold menu ---- */
+.hm-delete { margin-top: .7rem; width: 100%; border: 0; cursor: pointer; font: inherit; font-weight: 700; padding: .6em 1em; border-radius: 999px;
+  background: color-mix(in srgb, #ff6b81 16%, var(--surface, #fff)); color: #d6335a; transition: transform .25s cubic-bezier(.3,1.6,.6,1), background .2s, color .2s; }
+.hm-delete:hover { background: #ff6b81; color: #fff; transform: scale(1.03); }
+.hm-delete:hover .hm-bin { animation: binWiggle .5s ease; }
+.hm-delete:active { transform: scale(.96); }
+.hm-bin { display: inline-block; }
+@keyframes binWiggle { 25% { transform: rotate(-16deg); } 55% { transform: rotate(14deg); } 80% { transform: rotate(-6deg); } }
+
+/* ---- assigning subjects to teachers ---- */
+.assign { margin: .7rem 0 .4rem; padding: .6rem .7rem .7rem; border-radius: 16px; background: color-mix(in srgb, var(--soft) 55%, transparent); }
+.assign-h { font-weight: 700; font-size: .9rem; margin-bottom: .45rem; }
+.assign-h small { font-weight: 500; color: var(--muted); margin-left: .35em; }
+.assign-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.assign-chips .chip { opacity: .72; position: relative; transition: transform .3s cubic-bezier(.3,1.6,.6,1), opacity .2s, box-shadow .2s; }
+.assign-chips .chip:hover { opacity: 1; transform: translateY(-2px); }
+.assign-chips .chip.on { opacity: 1; box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 60%, transparent); font-weight: 800; }
+.assign-by { margin-left: .35em; font-size: .85em; opacity: .8; }
+
+/* ---- Smooth scrolling on touch screens (iPad / phone) ---------------------- */
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+button, a, .chip, .nav-item, summary, label, select { touch-action: manipulation; }
+.chip, .assign-chips .chip { touch-action: manipulation; }
+.editable .tt-block { touch-action: pan-x pan-y; }   /* fingers can still scroll; a card is picked up after a short press */
+.grid-wrap, .modal, .hold-menu, .quick-add, .emoji-grid, .table-wrap, .mini-day, .sidebar, .inspector { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.grid-wrap { overscroll-behavior-x: contain; overscroll-behavior-y: auto; }
+@media (hover: none), (pointer: coarse) {
+  /* things that make a touch screen re-paint the whole page on every scroll frame */
+  body { background-attachment: scroll; }
+  .sidebar, .topbar { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .topbar { background: color-mix(in srgb, var(--bg) 96%, transparent); }
+  .sidebar { background: color-mix(in srgb, var(--surface) 97%, transparent); }
+  #decor span { animation: none; filter: none; }
+  body[data-skin="moon"] #decor span { filter: none; }
+  #decor { contain: strict; }
+  .card, .item-card { contain: layout paint; }
+  #view { will-change: auto; }
+}
+@media (prefers-reduced-motion: reduce) { #decor span { animation: none; } }
