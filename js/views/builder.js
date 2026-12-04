@@ -55,8 +55,7 @@ export default {
         <a class="tray-link" href="#/subjects">＋ Add or edit subjects</a>
         <h3>🍽️ Breaks</h3>
         <p class="tray-note">Breaks are fixed columns for the whole week — they don't move.</p>
-        <a class="tray-link" href="#/breaks">🍱 Set up break times</a>
-        <div class="trash" data-trash aria-label="Drop here to remove">🗑️ <span>Drop here to remove</span></div>`;
+        <a class="tray-link" href="#/breaks">🍱 Set up break times</a>`;
     }
 
     function renderInspector() {
