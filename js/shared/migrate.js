@@ -33,6 +33,8 @@ export function migrate(input) {
       tt.periods.pop();
     }
   }
+  // The first moon theme used a yellow emoji; it now has its own silver Moon Buddy.
+  if (tt.appearance.themeId === 'moon' && tt.appearance.mascot === '🌙') tt.appearance.mascot = 'moon';
   delete tt.messages; // motivational messages were removed
   if (Array.isArray(tt.blocks) && Array.isArray(tt.periods)) mergeAdjacent(tt);
   tt.version = 4;
