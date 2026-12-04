@@ -19,7 +19,7 @@ export default {
       <div class="builder">
         <div class="page-head">
           <div><h1>🧩 Timetable Builder</h1>
-          <p class="sub">Drag cards to move or swap · drag the right edge to resize · tap a card to edit · hold a card to switch its subject · drag one half of a split class to swap just that subject · tap an empty spot to add</p></div>
+          <p class="sub">Drag cards to move or swap · drag the right edge to resize · tap a card to edit · hold a card to switch its subject or remove it · drag one half of a split class to swap just that subject · tap an empty spot to add</p></div>
           <div class="head-actions">
             <a class="btn btn-ghost btn-sm" href="#/settings">⏰ Bell times & days</a>
             <button type="button" class="btn btn-primary btn-sm" data-open-display>📺 Open classroom screen</button>
@@ -56,7 +56,7 @@ export default {
             <ul class="tips">
               <li>🔀 Drop a card on another to <b>swap</b> them</li>
               <li>↔️ Drag a card's right edge to make a <b>double period</b></li>
-              <li>✋ Hold a card to <b>switch its subject</b></li>
+              <li>✋ Hold a card to <b>switch its subject or remove it</b></li>
               <li>🍎 Break columns are fixed — edit them in <a href="#/breaks">Break Management</a></li>
               <li>⌨️ Arrow keys move the focused card, Shift+←/→ resize</li>
               <li>🤝 Two same lessons side by side join into one card</li>
@@ -256,7 +256,8 @@ export default {
           <div class="hm-head"><span class="hm-emoji">${esc(dsc.icon)}</span><b>${esc(b.groups ? 'Two groups' : dsc.name)}</b><button type="button" class="icon-btn" data-x aria-label="Close">✕</button></div>
           ${b.groups ? `<div class="hm-tabs">${b.groups.map((g, i) => `<button type="button" class="hm-tab ${i === gi ? 'on' : ''}" data-gi="${i}">${esc(g.label)}</button>`).join('')}</div>` : ''}
           <div class="hm-label">✨ Switch subject</div>
-          <div class="hm-chips">${t.subjects.map((s, i) => `<button type="button" class="chip ${s.id === c.subjectId ? 'on' : ''}" style="--c:${s.color};--i:${i}" data-subj="${s.id}">${esc(s.icon)} ${esc(s.abbr)}</button>`).join('')}</div>`;
+          <div class="hm-chips">${t.subjects.map((s, i) => `<button type="button" class="chip ${s.id === c.subjectId ? 'on' : ''}" style="--c:${s.color};--i:${i}" data-subj="${s.id}">${esc(s.icon)} ${esc(s.abbr)}</button>`).join('')}</div>
+          <button type="button" class="hm-delete" data-del><span class="hm-bin">🗑️</span> ${b.groups ? 'Remove this lesson (both groups)' : 'Remove this lesson'}</button>`;
       };
       const close = () => {
         pop.remove();
@@ -277,6 +278,7 @@ export default {
         if (!x) return;
         if (x.dataset.x !== undefined) return close();
         if (x.dataset.gi !== undefined) { gi = Number(x.dataset.gi); fill(); sound.play('soft'); return; }
+        if (x.dataset.del !== undefined) { close(); deleteBlock(id); return; }
         const subj = x.dataset.subj, teach = x.dataset.teach;
         if (subj === undefined && teach === undefined) return;
         renderGridAnimated(() => store.mutate((d) => {
@@ -362,7 +364,8 @@ export default {
       const chip = e.target.closest('[data-chip]');
       const slot = e.target.closest('[data-slot]');
       if (!resize && !blockEl && !chip && !slot) return;
-      drag = { x0: e.clientX, y0: e.clientY, started: false, src: resize ? 'resize' : blockEl ? 'block' : chip ? 'chip' : 'slot' };
+      const touch = e.pointerType === 'touch';
+      drag = { x0: e.clientX, y0: e.clientY, started: false, armed: !touch, src: resize ? 'resize' : blockEl ? 'block' : chip ? 'chip' : 'slot' };
       if (blockEl) {
         drag.el = blockEl;
         const gEl = e.target.closest('.b-group');
@@ -373,6 +376,8 @@ export default {
         drag.grabOffset = Math.max(0, Math.min(span - 1, Math.floor(((e.clientX - r.left) / r.width) * span)));
         drag.offX = e.clientX - r.left; drag.offY = e.clientY - r.top;
         if (drag.groupEl) { const gr = drag.groupEl.getBoundingClientRect(); drag.offX = e.clientX - gr.left; drag.offY = e.clientY - gr.top; }
+        // On a finger: a quick swipe scrolls the page; the card only picks up after a short press.
+        if (touch) drag.armTimer = setTimeout(() => { if (drag && drag.el === blockEl) { drag.armed = true; blockEl.classList.add('holding'); } }, 180);
         // Hold still for half a second: a little menu to switch subject or teacher.
         blockEl.classList.add('holding');
         drag.holdTimer = setTimeout(() => {
@@ -420,7 +425,13 @@ export default {
     function onMove(e) {
       if (!drag || drag.src === 'slot' || drag.held) return;
       if (!drag.started) {
-        if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) return;
+        const moved = Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0);
+        if (!drag.armed) {
+          // finger moved before the press was long enough: that's a scroll, let the page have it
+          if (moved > 8) { endDrag(); drag = null; }
+          return;
+        }
+        if (moved < 6) return;
         startDrag();
       }
       e.preventDefault();
@@ -462,6 +473,7 @@ export default {
       clearHighlights();
       drag?.ghost?.remove();
       clearTimeout(drag?.holdTimer);
+      clearTimeout(drag?.armTimer);
       drag?.el?.classList.remove('drag-source', 'resizing', 'holding');
       drag?.groupEl?.classList.remove('drag-source');
       gridWrap.querySelector('[data-grid]')?.classList.remove('dragging');
@@ -514,6 +526,9 @@ export default {
     }
 
     root.addEventListener('pointerdown', onDown);
+    // Once a card is picked up by finger, the page must not scroll under it.
+    const lockScroll = (e) => { if (drag?.armed && drag.src !== 'slot' && e.cancelable) e.preventDefault(); };
+    root.addEventListener('touchmove', lockScroll, { passive: false });
     gridWrap.addEventListener('contextmenu', (e) => { if (e.target.closest('.tt-block')) e.preventDefault(); });
     root.querySelector('[data-open-display]').onclick = () => shell.openDisplay();
 
@@ -567,6 +582,7 @@ export default {
         closeHold?.();
         document.querySelector('.quick-add')?.remove();
         root.removeEventListener('pointerdown', onDown);
+        root.removeEventListener('touchmove', lockScroll);
       },
     };
   },
