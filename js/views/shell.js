@@ -28,10 +28,11 @@ export function createShell(root, { onLogout, navigate }) {
   root.innerHTML = `
   <div class="shell">
     <aside class="sidebar" id="sidebar" aria-label="Main navigation">
-      <div class="brand">${mascotHTML(store.state.draft.appearance.mascot, 'tiny')}<div><b data-app-name>${esc(store.state.appName)}</b><small data-brand-class>Class ${esc(store.state.draft.className)}</small></div></div>
-      <nav class="nav">${SECTIONS.map((s) => `<a href="#/${s.id}" class="nav-item" data-nav="${s.id}"><span class="nav-icon">${s.icon}</span><span>${s.label}</span></a>`).join('')}</nav>
+      <div class="brand">${mascotHTML(store.state.draft.appearance.mascot, 'tiny')}<div class="brand-text"><b data-app-name>${esc(store.state.appName)}</b><small data-brand-class>Class ${esc(store.state.draft.className)}</small></div>
+        <button type="button" class="collapse-btn" data-collapse aria-label="Hide menu" aria-expanded="true" title="Hide menu"><span>‹</span></button></div>
+      <nav class="nav">${SECTIONS.map((s) => `<a href="#/${s.id}" class="nav-item" data-nav="${s.id}" title="${s.label}"><span class="nav-icon">${s.icon}</span><span class="nav-label">${s.label}</span></a>`).join('')}</nav>
       <div class="sidebar-foot">
-        <button type="button" class="nav-item nav-display" data-open-display><span class="nav-icon">📺</span><span>Open classroom screen</span></button>
+        <button type="button" class="nav-item nav-display" data-open-display title="Open classroom screen"><span class="nav-icon">📺</span><span class="nav-label">Open classroom screen</span></button>
         <div class="me"><span class="me-avatar">👩‍🏫</span><span class="me-name">${esc(store.state.user.displayName)}</span>
           <button type="button" class="icon-btn" data-logout title="Log out" aria-label="Log out">🚪</button></div>
       </div>
@@ -61,6 +62,24 @@ export function createShell(root, { onLogout, navigate }) {
   let view = $('#view');
   const sidebar = $('#sidebar');
   const closeMenu = () => root.querySelector('.shell').classList.remove('menu-open');
+  // The side menu can shrink to just its icons (and grow back) — remembered on this device.
+  const shellEl = root.querySelector('.shell');
+  const collapseBtn = $('[data-collapse]');
+  let collapsed = false;
+  try { collapsed = localStorage.getItem('tt-nav-collapsed') === '1'; } catch { /* ignore */ }
+  const applyCollapsed = () => {
+    shellEl.classList.toggle('collapsed', collapsed);
+    collapseBtn.setAttribute('aria-expanded', String(!collapsed));
+    collapseBtn.setAttribute('aria-label', collapsed ? 'Show menu' : 'Hide menu');
+    collapseBtn.title = collapsed ? 'Show menu' : 'Hide menu';
+  };
+  applyCollapsed();
+  collapseBtn.onclick = () => {
+    collapsed = !collapsed;
+    try { localStorage.setItem('tt-nav-collapsed', collapsed ? '1' : '0'); } catch { /* ignore */ }
+    applyCollapsed();
+    sound.play('soft');
+  };
   $('[data-menu]').onclick = () => root.querySelector('.shell').classList.toggle('menu-open');
   $('[data-scrim]').onclick = closeMenu;
   sidebar.addEventListener('click', (e) => { if (e.target.closest('a')) closeMenu(); });

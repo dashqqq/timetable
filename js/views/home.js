@@ -83,7 +83,6 @@ export default {
               <a href="#/themes" class="tile">🎨<span>Themes</span></a>
               <a href="#/breaks" class="tile">🍱<span>Breaks</span></a>
               <a href="#/settings" class="tile">⏰<span>Bell times</span></a>
-              <a href="#/users" class="tile">👥<span>Accounts</span></a>
             </div>
           </section>
         </div>`;
