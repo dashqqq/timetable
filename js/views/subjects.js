@@ -3,6 +3,8 @@ import { esc, toast, pickEmoji, colorField, confirmDialog, bounce, PASTELS } fro
 import { uid } from '../shared/defaults.js';
 import { LIMITS } from '../shared/validate.js';
 import { subjectUsage, wireColorFields } from './common.js';
+import { assignSubject } from '../shared/ops.js';
+import * as sound from '../sound.js';
 
 export default {
   render(root) {
@@ -24,6 +26,13 @@ export default {
               </div>
             </div>
             <div class="field"><span>Colour</span>${colorField('color', s.color, `Colour for ${s.name}`)}</div>
+            <div class="assign">
+              <div class="assign-h">👩‍🏫 Taught by <small>tap a teacher to choose · tap again to clear</small></div>
+              <div class="assign-chips">${t.teachers.map((x, i) => {
+                const mine = (x.subjectIds || []).includes(s.id);
+                return `<button type="button" class="chip ${mine ? 'on' : ''}" style="--i:${i}" data-assign="${x.id}" aria-pressed="${mine}">${mine ? '✓ ' : ''}${esc(x.avatar || '🙂')} ${esc(x.name)}</button>`;
+              }).join('') || '<span class="muted">Add a teacher first</span>'}</div>
+            </div>
             <label class="field"><span>Cheer when it starts</span><input data-f="message" value="${esc(s.message || '')}" maxlength="120" placeholder="Math adventure begins!"></label>
             <footer class="item-foot"><span class="muted">${subjectUsage(t, s.id)} lesson${subjectUsage(t, s.id) === 1 ? '' : 's'} a week</span>
               <button type="button" class="btn btn-ghost btn-sm danger-text" data-delete>🗑️ Delete</button></footer>
@@ -57,6 +66,16 @@ export default {
         card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         bounce(card);
         card?.querySelector('[data-f="name"]').select();
+        return;
+      }
+      const as = e.target.closest('[data-assign]');
+      if (as) {
+        const sid = idOf(as), tid = as.dataset.assign;
+        const on = as.getAttribute('aria-pressed') !== 'true';
+        store.mutate((d) => assignSubject(d, tid, sid, on), { source: 'form' });
+        render();
+        bounce(root.querySelector(`[data-id="${sid}"] [data-assign="${tid}"]`));
+        sound.play(on ? 'pop' : 'soft');
         return;
       }
       const emojiBtn = e.target.closest('[data-emoji]');

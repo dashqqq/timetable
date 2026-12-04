@@ -3,8 +3,7 @@ import { esc, toast, pickEmoji, confirmDialog, bounce } from '../ui.js';
 import { uid } from '../shared/defaults.js';
 import { LIMITS } from '../shared/validate.js';
 import { teacherUsage } from './common.js';
-import { blockRange, assignSubject } from '../shared/ops.js';
-import * as sound from '../sound.js';
+import { blockRange } from '../shared/ops.js';
 
 function teacherStats(tt, id) {
   const subjects = new Set();
@@ -27,7 +26,7 @@ export default {
       const t = tt();
       root.innerHTML = `
         <div class="page-head">
-          <div><h1>👩‍🏫 Teachers</h1><p class="sub">Everyone who teaches this class. Renaming a teacher updates every card.</p></div>
+          <div><h1>👩‍🏫 Teachers</h1><p class="sub">Everyone who teaches this class. Renaming a teacher updates every card. To choose who teaches a subject, open <b>Subjects</b>.</p></div>
           <button type="button" class="btn btn-primary" data-add ${t.teachers.length >= LIMITS.teachers ? 'disabled' : ''}>＋ New teacher</button>
         </div>
         <div class="cards-grid">${t.teachers.map((x) => {
@@ -41,14 +40,6 @@ export default {
             <div class="teacher-stats">
               <span class="stat-chip">📅 ${n} lesson${n === 1 ? '' : 's'} a week</span>
               <span class="stat-chip">⏱️ ${Math.floor(st.minutes / 60)}h ${st.minutes % 60}m</span>
-            </div>
-            <div class="assign">
-              <div class="assign-h">✨ Teaches <small>tap to give or take a subject</small></div>
-              <div class="assign-chips">${t.subjects.map((s, i) => {
-                const mine = (x.subjectIds || []).includes(s.id);
-                const other = !mine && t.teachers.find((y) => (y.subjectIds || []).includes(s.id));
-                return `<button type="button" class="chip ${mine ? 'on' : ''}" style="--c:${s.color};--i:${i}" data-assign="${s.id}" aria-pressed="${mine}" title="${other ? `Currently ${esc(other.name)} — tap to move it here` : ''}">${mine ? '✓ ' : ''}${esc(s.icon)} ${esc(s.abbr)}${other ? `<small class="assign-by">${esc(other.avatar || '🙂')}</small>` : ''}</button>`;
-              }).join('') || '<span class="muted">Add subjects first</span>'}</div>
             </div>
             <div class="teacher-subjects">${st.subjects.map((s) => `<span class="tag">${esc(s)}</span>`).join('') || '<span class="muted">No lessons yet</span>'}</div>
             <footer class="item-foot"><span></span><button type="button" class="btn btn-ghost btn-sm danger-text" data-delete>🗑️ Delete</button></footer>
@@ -73,17 +64,6 @@ export default {
         card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         bounce(card);
         card?.querySelector('input').select();
-        return;
-      }
-      const as = e.target.closest('[data-assign]');
-      if (as) {
-        const id = idOf(as), sid = as.dataset.assign;
-        const on = as.getAttribute('aria-pressed') !== 'true';
-        store.mutate((d) => assignSubject(d, id, sid, on), { source: 'form' });
-        render();
-        const again = root.querySelector(`[data-id="${id}"] [data-assign="${sid}"]`);
-        bounce(again);
-        sound.play(on ? 'pop' : 'soft');
         return;
       }
       const em = e.target.closest('[data-emoji]');
