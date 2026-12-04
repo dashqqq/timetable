@@ -840,3 +840,20 @@ html.on-display, html.on-display body { overscroll-behavior-y: none; }
 .display .dsp-head, .display .dsp-progress { touch-action: none; }
 .display .dsp-time *, .display .dsp-progress * { pointer-events: none; }
 @media (min-width: 700px) { .display:not(.embedded) .dsp-body { touch-action: none; } }
+
+/* ---- Moonlight theme ---------------------------------------------------- */
+body[data-skin="moon"] .card { border: 1px solid color-mix(in srgb, var(--accent) 16%, transparent); }
+
+/* the silver moon mascot */
+.mascot-moon .m-crescent { fill: url(#mmg); stroke: #9fd0ff; stroke-width: 2.4; stroke-linejoin: round; filter: drop-shadow(0 0 5px rgba(140, 200, 255, .75)); }
+.mascot-moon .m-star { fill: #dff0ff; filter: drop-shadow(0 0 3px rgba(160, 210, 255, .9)); transform-box: fill-box; transform-origin: center; animation: moonTwinkle 2.8s ease-in-out infinite; }
+.mascot-moon .m-star2 { animation-delay: -1.4s; }
+@keyframes moonTwinkle { 0%, 100% { opacity: .55; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15) rotate(12deg); } }
+.mascot-moon .m-happy-eye { fill: none; stroke: #2f4a68; stroke-width: 3.4; stroke-linecap: round; }
+.mascot-moon .m-cheek { fill: #ff9fb5; opacity: .7; }
+.mascot-moon .m-mouth { stroke: #2f4a68; }
+.mascot-moon .m-body { transform-origin: 60px 100px; }
+.display.locked .dsp-now .mascot-moon .m-body { animation-duration: 3.8s; }
+body[data-skin="moon"] #decor span { filter: hue-rotate(165deg) saturate(.6) brightness(1.2); }
+
+body.theme-dark .mini-day li { background: var(--c); }
