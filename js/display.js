@@ -73,7 +73,6 @@ export function mountDisplay(el, opts) {
             <button type="button" class="seg-btn ${mode === 'today' ? 'on' : ''}" data-mode="today" aria-pressed="${mode === 'today'}">🎒 Day view</button>
           </div>
           <button type="button" class="btn btn-ghost btn-sm" data-fs>⛶ <span>${document.fullscreenElement ? 'Exit full screen' : 'Full screen'}</span></button>
-          ${opts.embedded ? '' : '<button type="button" class="btn btn-ghost btn-sm" data-reload title="Refresh" aria-label="Refresh">🔄</button>'}
           ${opts.extraControls || ''}
         </div>
         <div class="dsp-lockpill" data-lockpill role="status"><span class="lp-ic">🔒</span> Screen locked <small>· hold the mascot to unlock</small></div></footer>
@@ -85,8 +84,6 @@ export function mountDisplay(el, opts) {
     lastKey = null; lastMinute = -1;
     el.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => setMode(b.dataset.mode));
     el.querySelector('[data-fs]').onclick = () => (opts.onAction ? opts.onAction('fullscreen') : toggleFullscreen());
-    const rb = el.querySelector('[data-reload]');
-    if (rb) rb.onclick = () => startRefresh();
     el.querySelectorAll('[data-action]').forEach((b) => b.onclick = () => opts.onAction?.(b.dataset.action, b));
     el.querySelector('[data-celebrate]').onclick = (e) => { e.currentTarget.hidden = true; };
     syncHistory();
