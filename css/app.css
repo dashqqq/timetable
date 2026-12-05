@@ -929,5 +929,8 @@ button, a, .chip, .nav-item, summary, label, select { touch-action: manipulation
 .assign-chips .chip.on { background: var(--c); color: var(--card-ink); }
 
 /* ---- day name on the classroom screen: plain, just coloured ---- */
-.today-heading .day-pill { color: var(--primary); }
+.today-heading .day-pill { display: inline-block; color: var(--primary); font-weight: 800; text-shadow: 0 3px 0 color-mix(in srgb, var(--primary) 40%, #000 22%); animation: dayBob 3.4s ease-in-out infinite; }
+@keyframes dayBob { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(calc(var(--dz) * -.3)) rotate(1deg); } }
+body.no-anim .day-pill { animation: none; }
+@media (prefers-reduced-motion: reduce) { .day-pill { animation: none; } }
 
