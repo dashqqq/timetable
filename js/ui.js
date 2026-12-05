@@ -126,6 +126,9 @@ export const EMOJIS = [
   '⚽', '🏀', '🤸', '🏊', '💻', '🖥️', '🤖', '🧠', '🧩', '🎭', '🌱', '🦋', '🐞', '🌞', '🌈', '⭐', '🌟', '✨', '🚀', '🪐', '🦕', '🧸', '🐠', '🍭',
   '🌳', '🍄', '🦊', '🦉', '🐻', '🐰', '🐙', '🦄', '🐝', '🐼', '🥐', '🍱', '🍎', '🥪', '🥛', '🍪', '🧃', '🍌', '🍉', '🧁', '☕', '🛝', '😴', '🧘',
   '👩‍🏫', '👨‍🏫', '🧑‍🏫', '🏃‍♀️', '💃', '🖍️', '🗣️', '🇬🇧', '🔤', '🏫', '🎒', '🔔', '🏆', '🎉', '💖', '🌸', '🌼', '🍀', '🌊', '☁️',
+  '🐥', '🐣', '🐶', '🐱', '🐹', '🐨', '🐯', '🦁', '🐸', '🐢', '🦒', '🦔', '🐿️', '🦩', '🦜', '🐧', '🐳', '🐬', '🦋', '🦖',
+  '🍓', '🍒', '🍑', '🥕', '🌽', '🍩', '🍦', '🧋', '🥞', '🍫', '🌻', '🌷', '🌺', '🌙', '☃️', '🌵', '🏝️', '🚲', '🛸', '🎈',
+  '🎀', '🪁', '🎠', '🎡', '🧶', '🪄', '🔮', '🛼', '🎯', '🎲', '💎', '🫧', '🧚', '🧜‍♀️', '🦸‍♀️', '🥳', '😊', '🤩', '🫶', '💫',
 ];
 
 export function pickEmoji(anchor, current = '') {
@@ -250,6 +253,12 @@ export const MASCOTS = [
   { id: '🦉', label: 'Owl' }, { id: '🐻', label: 'Bear' }, { id: '🦕', label: 'Dino' }, { id: '🐙', label: 'Octopus' },
   { id: '🐰', label: 'Bunny' }, { id: '🚀', label: 'Rocket' }, { id: '🧸', label: 'Teddy' }, { id: '🦄', label: 'Unicorn' },
   { id: '🐝', label: 'Bee' }, { id: '🐼', label: 'Panda' }, { id: '🦊', label: 'Fox' }, { id: '🐑', label: 'Sheep' }, { id: '🌟', label: 'Star' },
+  { id: '🐥', label: 'Chick' }, { id: '🐶', label: 'Puppy' }, { id: '🐱', label: 'Kitten' }, { id: '🐨', label: 'Koala' },
+  { id: '🐯', label: 'Tiger' }, { id: '🦁', label: 'Lion' }, { id: '🐸', label: 'Froggy' }, { id: '🐢', label: 'Turtle' },
+  { id: '🦒', label: 'Giraffe' }, { id: '🦔', label: 'Hedgehog' }, { id: '🦩', label: 'Flamingo' }, { id: '🐧', label: 'Penguin' },
+  { id: '🐳', label: 'Whale' }, { id: '🐬', label: 'Dolphin' }, { id: '🦋', label: 'Butterfly' }, { id: '🐞', label: 'Ladybug' },
+  { id: '🍓', label: 'Strawberry' }, { id: '🍩', label: 'Donut' }, { id: '🧁', label: 'Cupcake' }, { id: '🌻', label: 'Sunflower' },
+  { id: '🧚', label: 'Fairy' }, { id: '🛸', label: 'Spaceship' }, { id: '🎈', label: 'Balloon' }, { id: '🌈', label: 'Rainbow' },
 ];
 
 export function mascotHTML(kind = 'buddy', cls = '') {
