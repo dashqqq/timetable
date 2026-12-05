@@ -927,3 +927,18 @@ button, a, .chip, .nav-item, summary, label, select { touch-action: manipulation
 }
 @media (prefers-reduced-motion: reduce) { #decor span { animation: none; } }
 .assign-chips .chip.on { background: var(--c); color: var(--card-ink); }
+
+/* ---- cute day name on the classroom screen ---- */
+.today-heading { margin-bottom: calc(var(--dz) * .9); }
+.day-pill { position: relative; display: inline-block; padding: .12em 1.5em .16em; font-weight: 800; letter-spacing: .02em; color: #fff; border-radius: 999px;
+  background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 55%, #ffd1f0));
+  box-shadow: 0 calc(var(--dz) * .35) 0 color-mix(in srgb, var(--primary) 55%, #000 12%), 0 calc(var(--dz) * .8) calc(var(--dz) * 1.6) color-mix(in srgb, var(--primary) 35%, transparent);
+  text-shadow: 0 2px 0 rgba(0,0,0,.14); animation: dayFloat 3.6s ease-in-out infinite; }
+.day-pill::before, .day-pill::after { position: absolute; top: 50%; font-size: .6em; line-height: 1; animation: dayTwinkle 2.4s ease-in-out infinite; text-shadow: none; }
+.day-pill::before { content: '✨'; left: .55em; transform: translateY(-62%); }
+.day-pill::after { content: '⭐'; right: .55em; transform: translateY(-62%); animation-delay: 1.2s; }
+@keyframes dayFloat { 50% { transform: translateY(calc(var(--dz) * -.25)); } }
+@keyframes dayTwinkle { 50% { opacity: .35; scale: .75; } }
+body.no-anim .day-pill, body.no-anim .day-pill::before, body.no-anim .day-pill::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .day-pill, .day-pill::before, .day-pill::after { animation: none; } }
+.day-pill { font-size: 1.25em; }
