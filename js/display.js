@@ -250,7 +250,7 @@ export function mountDisplay(el, opts) {
     const n = Math.max(1, list.length);
     const cols = n <= 6 ? n : n <= 14 ? Math.ceil(n / 2) : Math.ceil(n / 3);
     const rows = Math.ceil(n / cols);
-    body.innerHTML = `<h2 class="today-heading">${esc(heading)}</h2>
+    body.innerHTML = `<h2 class="today-heading"><span class="day-pill">${esc(heading)}</span></h2>
       <ol class="today-path" style="--n:${list.length};--cols:${cols};--rows:${rows}">${list.map((x, i) => {
         const ds = describe(tt, x.b);
         const isNow = viewInfo.current?.b.id === x.b.id;
