@@ -352,11 +352,8 @@ export default {
       if (e.target.closest('select,input,textarea,a')) return;
       const breakCol = e.target.closest('[data-break-col]');
       if (breakCol) {
-        const p = tt().periods[Number(breakCol.dataset.breakCol)];
-        const br = tt().breakTypes.find((x) => x.id === p?.breakId);
         bounce(breakCol);
         sound.play('soft');
-        toast(`${br?.icon || '🍎'} ${br?.name || 'Break'} is a fixed break for every day. Change it in Break Management.`);
         return;
       }
       const resize = e.target.closest('[data-resize]');
