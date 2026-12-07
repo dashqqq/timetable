@@ -137,7 +137,7 @@ export const EMOJIS = [
   '👩', '👨', '🧑', '👩‍🔬', '👨‍🔬', '👩‍🎨', '👨‍🎨', '👩‍💻', '👨‍💻', '👩‍🚀', '🧙‍♀️', '🦸', '🧑‍🍳', '👩‍🌾', '👵', '👴', '😄', '😎', '🤓', '🥰', '😇', '🌹', '🌺', '🦚', '🐈', '🐕',
 ];
 
-export function pickEmoji(anchor, current = '') {
+export function pickEmoji(anchor, current = '', { characters = false } = {}) {
   return new Promise((resolve) => {
     document.querySelector('.emoji-pop')?.remove();
     const pop = document.createElement('div');
@@ -145,6 +145,7 @@ export function pickEmoji(anchor, current = '') {
     pop.setAttribute('role', 'dialog');
     pop.setAttribute('aria-label', 'Choose an emoji');
     pop.innerHTML = `
+      ${characters ? `<div class="char-h">✨ Cute characters</div><div class="char-grid">${CHARACTERS.map((c) => `<button type="button" class="char-opt ${`c:${c.id}` === current ? 'sel' : ''}" data-e="c:${c.id}" title="${c.label}" aria-label="${c.label}">${characterSVG(c)}</button>`).join('')}</div><div class="char-h">😀 Emojis</div>` : ''}
       <div class="emoji-grid">${EMOJIS.map((e) => `<button type="button" class="emoji-opt ${e === current ? 'sel' : ''}" data-e="${e}" aria-label="${e}">${e}</button>`).join('')}</div>
       <label class="emoji-custom"><span>Or type any emoji</span><input maxlength="8" value="${esc(current)}" aria-label="Custom emoji"><button type="button" class="btn btn-primary btn-sm">Use</button></label>`;
     document.body.appendChild(pop);
@@ -177,6 +178,69 @@ export function pickEmoji(anchor, current = '') {
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); use(); } });
     pop.querySelector('.emoji-opt')?.focus();
   });
+}
+
+// ---- Little hand-drawn characters, used as teacher pictures (stored as "c:<id>") ----------------
+export const CHARACTERS = [
+  { id: 'bear', label: 'Bear', color: '#e9b88a', ears: 'round', muzzle: '#fbe3c8' },
+  { id: 'bunny', label: 'Bunny', color: '#fbe6ee', ears: 'long', inner: '#ffb3c8' },
+  { id: 'cat', label: 'Kitty', color: '#ffc98b', ears: 'point', whiskers: true },
+  { id: 'fox', label: 'Fox', color: '#ff9f5a', ears: 'point', muzzle: '#fff3e6' },
+  { id: 'panda', label: 'Panda', color: '#ffffff', ears: 'round', earColor: '#3b3355', patches: true },
+  { id: 'owl', label: 'Owl', color: '#b79cf2', ears: 'point', beak: '#ffc13b', bigEyes: true },
+  { id: 'frog', label: 'Froggy', color: '#8fdc8a', ears: 'frog' },
+  { id: 'chick', label: 'Chick', color: '#ffe66b', ears: 'tuft', beak: '#ff9a3b' },
+  { id: 'penguin', label: 'Penguin', color: '#4a4670', ears: 'none', belly: '#ffffff', beak: '#ffb13b' },
+  { id: 'puppy', label: 'Puppy', color: '#f4d6a8', ears: 'floppy', earColor: '#b9855a', muzzle: '#fff4e0' },
+  { id: 'koala', label: 'Koala', color: '#b9bfd0', ears: 'round', muzzle: '#e9ecf4', bigNose: true },
+  { id: 'unicorn', label: 'Unicorn', color: '#fff0fb', ears: 'point', horn: true },
+  { id: 'lion', label: 'Lion', color: '#ffcf6b', ears: 'round', mane: '#e8934a' },
+  { id: 'tiger', label: 'Tiger', color: '#ffae5c', ears: 'round', stripes: true },
+  { id: 'sheep', label: 'Lamb', color: '#fff8f0', ears: 'floppy', earColor: '#cdb8a6', fluff: true },
+  { id: 'dino', label: 'Dino', color: '#9be0b5', ears: 'spikes' },
+];
+const CHAR = (id) => CHARACTERS.find((c) => c.id === id);
+const INK = '#3b3355';
+
+export function characterSVG(c) {
+  const ec = c.earColor || c.color, inn = c.inner || '#ffb3c8';
+  let back = '', front = '';
+  if (c.mane) back += `<circle cx="32" cy="36" r="29" fill="${c.mane}"/>`;
+  if (c.fluff) back += [[12,28],[22,16],[36,13],[50,22],[54,38],[8,42]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="10" fill="${c.color}" stroke="#e8dccd" stroke-width="1.5"/>`).join('');
+  switch (c.ears) {
+    case 'round': back += `<circle cx="14" cy="17" r="9" fill="${ec}"/><circle cx="50" cy="17" r="9" fill="${ec}"/>` + (c.earColor ? '' : `<circle cx="14" cy="17" r="4.5" fill="${c.muzzle || inn}"/><circle cx="50" cy="17" r="4.5" fill="${c.muzzle || inn}"/>`); break;
+    case 'point': back += `<path d="M9 30 L12 6 L30 18Z" fill="${ec}"/><path d="M55 30 L52 6 L34 18Z" fill="${ec}"/><path d="M14 22 L14.5 12 L23 18Z" fill="${inn}"/><path d="M50 22 L49.5 12 L41 18Z" fill="${inn}"/>`; break;
+    case 'long': back += `<ellipse cx="21" cy="12" rx="6.5" ry="15" fill="${ec}" transform="rotate(-8 21 12)"/><ellipse cx="43" cy="12" rx="6.5" ry="15" fill="${ec}" transform="rotate(8 43 12)"/><ellipse cx="21" cy="13" rx="3" ry="10" fill="${inn}" transform="rotate(-8 21 13)"/><ellipse cx="43" cy="13" rx="3" ry="10" fill="${inn}" transform="rotate(8 43 13)"/>`; break;
+    case 'floppy': back += `<ellipse cx="9" cy="32" rx="8" ry="15" fill="${ec}" transform="rotate(14 9 32)"/><ellipse cx="55" cy="32" rx="8" ry="15" fill="${ec}" transform="rotate(-14 55 32)"/>`; break;
+    case 'frog': back += `<circle cx="19" cy="17" r="9.5" fill="${c.color}"/><circle cx="45" cy="17" r="9.5" fill="${c.color}"/>`; break;
+    case 'tuft': back += `<path d="M32 15 Q27 5 24 9 M32 15 Q32 3 32 4 M32 15 Q37 5 40 9" stroke="${c.color}" stroke-width="4" stroke-linecap="round" fill="none"/>`; break;
+    case 'spikes': back += `<path d="M20 18 L24 8 L28 17 L32 6 L36 17 L40 8 L44 18Z" fill="#6ccf97"/>`; break;
+    default: break;
+  }
+  let head = `<ellipse cx="32" cy="38" rx="26" ry="23" fill="${c.color}"${c.color === '#ffffff' || c.color === '#fff0fb' || c.color === '#fff8f0' ? ' stroke="#e6def2" stroke-width="1.5"' : ''}/>`;
+  if (c.belly) head += `<ellipse cx="32" cy="43" rx="17" ry="16" fill="${c.belly}"/>`;
+  if (c.stripes) head += `<path d="M32 16 L32 24 M22 18 L24 25 M42 18 L40 25 M8 38 L15 39 M56 38 L49 39" stroke="#6b4a3a" stroke-width="3" stroke-linecap="round"/>`;
+  if (c.muzzle) head += `<ellipse cx="32" cy="47" rx="11" ry="8.5" fill="${c.muzzle}"/>`;
+  if (c.patches) head += `<ellipse cx="22" cy="37" rx="7" ry="8.5" fill="${INK}" transform="rotate(-18 22 37)"/><ellipse cx="42" cy="37" rx="7" ry="8.5" fill="${INK}" transform="rotate(18 42 37)"/>`;
+  const er = c.bigEyes ? 5.2 : 3.6;
+  const eyes = [[23, 38], [41, 38]].map(([x, y]) => c.bigEyes
+    ? `<circle cx="${x}" cy="${y}" r="7.5" fill="#fff"/><circle cx="${x}" cy="${y}" r="${er}" fill="${INK}"/><circle cx="${x + 1.6}" cy="${y - 1.8}" r="1.6" fill="#fff"/>`
+    : `<circle cx="${x}" cy="${y}" r="${er}" fill="${c.patches ? '#fff' : INK}"/><circle cx="${x + 1.2}" cy="${y - 1.3}" r="1.2" fill="${c.patches ? INK : '#fff'}"/>`).join('');
+  front += eyes;
+  if (c.whiskers) front += `<path d="M10 46 L18 47 M10 51 L18 50 M54 46 L46 47 M54 51 L46 50" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" opacity=".6"/>`;
+  front += `<ellipse cx="15" cy="47" rx="5" ry="3.3" fill="#ff9fb5" opacity=".7"/><ellipse cx="49" cy="47" rx="5" ry="3.3" fill="#ff9fb5" opacity=".7"/>`;
+  if (c.beak) front += `<path d="M27 45 Q32 41 37 45 Q32 53 27 45Z" fill="${c.beak}"/>`;
+  else if (c.muzzle || c.bigNose) front += `<ellipse cx="32" cy="43.5" rx="${c.bigNose ? 5 : 3.2}" ry="${c.bigNose ? 3.6 : 2.4}" fill="${INK}"/><path d="M27.5 49 q4.5 4.5 9 0" stroke="${INK}" stroke-width="2" stroke-linecap="round" fill="none"/>`;
+  else front += `<ellipse cx="32" cy="44" rx="2.2" ry="1.6" fill="${INK}" opacity=".75"/><path d="M27 48 q5 5 10 0" stroke="${INK}" stroke-width="2" stroke-linecap="round" fill="none"/>`;
+  if (c.horn) front += `<path d="M32 3 L27.5 18 L36.5 18Z" fill="#ffd54f"/><path d="M29 12 L35 10" stroke="#f5b800" stroke-width="1.5"/>`;
+  return `<svg class="char-svg" viewBox="0 0 64 64" aria-hidden="true">${back}${head}${front}</svg>`;
+}
+
+/** Markup for a picture that is either an emoji or one of the characters above. */
+export function avatarHTML(v = '🙂') {
+  const m = /^c:(\w+)$/.exec(v || '');
+  const c = m && CHAR(m[1]);
+  return c ? characterSVG(c) : esc(v || '🙂');
 }
 
 export const PASTELS = ['#ffd6e0', '#ffe2c4', '#fff2a6', '#e2f6d3', '#c9f0c4', '#c4eed6', '#a9e3f7', '#c3e2fb', '#d7dcfb', '#bdb6f7', '#e7d4fb', '#f8d3ec', '#f7bcbc', '#ffe8a3', '#d2f3c0', '#e0e0e0'];
