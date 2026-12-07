@@ -1,5 +1,5 @@
 import * as store from '../store.js';
-import { esc, toast, pickEmoji, colorField, confirmDialog, bounce, PASTELS } from '../ui.js';
+import { esc, toast, pickEmoji, colorField, confirmDialog, bounce, PASTELS, avatarHTML } from '../ui.js';
 import { uid } from '../shared/defaults.js';
 import { LIMITS } from '../shared/validate.js';
 import { subjectUsage, wireColorFields } from './common.js';
@@ -30,7 +30,7 @@ export default {
               <div class="assign-h">👩‍🏫 Taught by <small>tap a teacher to choose · tap again to clear</small></div>
               <div class="assign-chips">${t.teachers.map((x, i) => {
                 const mine = (x.subjectIds || []).includes(s.id);
-                return `<button type="button" class="chip ${mine ? 'on' : ''}" style="--i:${i}" data-assign="${x.id}" aria-pressed="${mine}">${mine ? '✓ ' : ''}${esc(x.avatar || '🙂')} ${esc(x.name)}</button>`;
+                return `<button type="button" class="chip ${mine ? 'on' : ''}" style="--i:${i}" data-assign="${x.id}" aria-pressed="${mine}">${mine ? '✓ ' : ''}<span class="mini-av">${avatarHTML(x.avatar)}</span> ${esc(x.name)}</button>`;
               }).join('') || '<span class="muted">Add a teacher first</span>'}</div>
             </div>
             <label class="field"><span>Cheer when it starts</span><input data-f="message" value="${esc(s.message || '')}" maxlength="120" placeholder="Math adventure begins!"></label>

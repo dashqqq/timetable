@@ -1,5 +1,5 @@
 import * as store from '../store.js';
-import { esc, toast, pickEmoji, confirmDialog, bounce } from '../ui.js';
+import { esc, toast, pickEmoji, confirmDialog, bounce, avatarHTML } from '../ui.js';
 import { uid } from '../shared/defaults.js';
 import { LIMITS } from '../shared/validate.js';
 import { teacherUsage } from './common.js';
@@ -34,7 +34,7 @@ export default {
           const n = teacherUsage(t, x.id);
           return `<article class="item-card teacher-card" data-id="${x.id}">
             <div class="item-top">
-              <button type="button" class="emoji-btn" data-emoji title="Change avatar" aria-label="Change avatar for ${esc(x.name)}">${esc(x.avatar || '🙂')}</button>
+              <button type="button" class="emoji-btn" data-emoji title="Change avatar" aria-label="Change avatar for ${esc(x.name)}">${avatarHTML(x.avatar)}</button>
               <div class="item-fields"><label class="field"><span>Name</span><input data-f="name" value="${esc(x.name)}" maxlength="40" required></label></div>
             </div>
             <div class="teacher-stats">
@@ -69,8 +69,8 @@ export default {
       const em = e.target.closest('[data-emoji]');
       if (em) {
         const id = idOf(em);
-        const v = await pickEmoji(em, tt().teachers.find((x) => x.id === id).avatar);
-        if (v) { store.mutate((d) => { d.teachers.find((x) => x.id === id).avatar = v; }, { source: 'form' }); em.textContent = v; bounce(em); }
+        const v = await pickEmoji(em, tt().teachers.find((x) => x.id === id).avatar, { characters: true });
+        if (v) { store.mutate((d) => { d.teachers.find((x) => x.id === id).avatar = v; }, { source: 'form' }); em.innerHTML = avatarHTML(v); bounce(em); }
         return;
       }
       const del = e.target.closest('[data-delete]');
