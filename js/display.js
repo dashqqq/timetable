@@ -394,8 +394,14 @@ export function mountDisplay(el, opts) {
   };
   const onPullMove = (e) => { if (pull && e.pointerId === pull.id) pullMove(e.clientY, e); };
   const onPullUp = (e) => { if (pull && (e.pointerId === pull.id || e.type === 'pointercancel')) { try { el.releasePointerCapture(e.pointerId); } catch { /* fine */ } pullEnd(); } };
-  // Belt and braces for iOS: once a pull has begun, the page itself must not scroll or bounce.
-  const onPullTouch = (e) => { if (pull && e.cancelable && e.touches[0] && e.touches[0].clientY >= pull.y0 - 24) e.preventDefault(); };
+  // Belt and braces for iOS: stop the page bouncing during a downward pull, but never block a swipe up
+  // (blocking the first finger move would cancel the whole scroll).
+  const onPullTouch = (e) => {
+    if (!pull || !e.cancelable || !e.touches[0]) return;
+    const y = e.touches[0].clientY;
+    if (!pull.active && y <= pull.y0) return;
+    e.preventDefault();
+  };
 
   function toggleFullscreen() {
     if (document.fullscreenElement) document.exitFullscreen?.();
