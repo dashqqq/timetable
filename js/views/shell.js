@@ -144,6 +144,9 @@ export function createShell(root, { onLogout, navigate }) {
     instance = def.mod.render(view, { navigate, shell: api }) || {};
     document.title = `${def.label} · Class ${store.state.draft.className} · ${store.state.appName}`;
     view.scrollTop = 0;
+    // Hand keyboard scrolling to the new page: a clicked menu link would otherwise keep the focus.
+    const f = document.activeElement;
+    if (!f || f === document.body || f.closest('.sidebar')) { view.tabIndex = -1; view.focus({ preventScroll: true }); }
   }
 
   const unsub = store.on((evt) => {
