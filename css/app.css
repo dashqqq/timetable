@@ -954,3 +954,8 @@ button, a, .chip, .nav-item, summary, label, select { touch-action: manipulation
 body.no-anim .pg-car .pg-wheels, body.no-anim .pg-car .pg-puff { animation: none; }
 body.no-anim .pg-car .pg-puff { display: none; }
 @media (prefers-reduced-motion: reduce) { .pg-car .pg-wheels { animation: none; } .pg-car .pg-puff { display: none; } }
+
+/* ---- never trap the wheel: scrolling passes on to the page ---- */
+.table-wrap { overscroll-behavior: contain auto; }   /* sideways only */
+.inspector, .mini-day { overscroll-behavior: auto; }
+@media (min-width: 901px) { .sidebar { overscroll-behavior: auto; } }
