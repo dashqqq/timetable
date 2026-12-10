@@ -27,7 +27,8 @@ export function attachPullToRefresh({ onRefresh, enabled = () => true, moveTarge
     if (!e.isPrimary) { pull = null; return; }
     if (e.target.closest?.(SKIP) || scrolledAway(e.target)) return;
     pull = { y0: e.clientY, dy: 0, active: false, id: e.pointerId };
-    try { document.documentElement.setPointerCapture(e.pointerId); } catch { /* fine */ }
+    // Fingers are followed anyway; capturing a touch would only get in the way of normal scrolling.
+    if (e.pointerType !== 'touch') { try { document.documentElement.setPointerCapture(e.pointerId); } catch { /* fine */ } }
   }
   function move(e) {
     if (!pull || e.pointerId !== pull.id) return;
@@ -62,8 +63,14 @@ export function attachPullToRefresh({ onRefresh, enabled = () => true, moveTarge
       ind.style.transform = '';
     }
   }
-  // iOS: once a pull has begun the page itself must not scroll or bounce.
-  const touch = (e) => { if (pull && e.cancelable && e.touches[0] && e.touches[0].clientY >= pull.y0 - 24) e.preventDefault(); };
+  // iOS: blocking the first finger move cancels the whole swipe, so only block a downward pull.
+  // A swipe up (or sideways) is ordinary scrolling and is left completely alone.
+  const touch = (e) => {
+    if (!pull || !e.cancelable || !e.touches[0]) return;
+    const y = e.touches[0].clientY;
+    if (!pull.active && y <= pull.y0) { if (y < pull.y0) pull = null; return; }
+    e.preventDefault();
+  };
 
   document.addEventListener('pointerdown', down);
   document.addEventListener('pointermove', move);
